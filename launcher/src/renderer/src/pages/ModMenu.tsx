@@ -22,7 +22,7 @@ interface ModDef {
 export const AVAILABLE_MODS: ModDef[] = [
   { id: 'fps_counter', name: 'FPS Counter', hasSettings: true, liveInGame: true },
   { id: 'ping_display', name: 'Ping Display', liveInGame: true },
-  { id: 'togglesprint', name: 'ToggleSprint/Sneak' },
+  { id: 'togglesprint', name: 'ToggleSprint/Sneak', liveInGame: true },
   { id: 'direction_hud', name: 'Direction HUD', liveInGame: true },
   { id: 'potion_effects', name: 'Potion Effects' },
   { id: 'armor_status', name: 'Armor Status', liveInGame: true },
@@ -32,7 +32,8 @@ export const AVAILABLE_MODS: ModDef[] = [
   { id: 'skyblock_addons', name: 'Skyblock Addons' },
   { id: 'hypixel_mods', name: 'Hypixel Mods' },
   { id: 'keystrokes', name: 'Keystrokes', liveInGame: true },
-  { id: 'zoom', name: 'Zoom' },
+  { id: 'zoom', name: 'Zoom', liveInGame: true },
+  { id: 'cps_counter', name: 'CPS Counter', liveInGame: true },
   { id: 'item_filters', name: 'Item Filters' },
 ];
 

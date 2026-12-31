@@ -30,6 +30,17 @@ processResources {
     }
 }
 
+// Boots the real game, which is the only way a broken mixin shows up.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "gravity-client-core-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 25
 }

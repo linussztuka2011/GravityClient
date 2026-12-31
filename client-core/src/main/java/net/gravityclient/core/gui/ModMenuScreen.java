@@ -2,6 +2,7 @@ package net.gravityclient.core.gui;
 
 import net.gravityclient.core.ClientCoreMod;
 import net.gravityclient.core.config.ClientCoreConfig;
+import net.gravityclient.core.feature.Zoom;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,16 +20,24 @@ import java.util.Locale;
 
 /** The click GUI: one card per feature, clicked to switch it on or off. */
 public class ModMenuScreen extends Screen {
-    private record Feature(String name, Item icon, String description, boolean hasOptions) {}
+    private record Feature(String name, String label, Item icon, String description, boolean hasOptions) {}
 
     /** Names must match the launcher's Mod-Menu; only features that work are listed. */
     private static final List<Feature> FEATURES = List.of(
-        new Feature("FPS Counter", Items.CLOCK, "Frame rate and its average", true),
-        new Feature("Ping Display", Items.ENDER_PEARL, "Your delay to the server", false),
-        new Feature("Direction HUD", Items.COMPASS, "Facing and coordinates", false),
-        new Feature("Keystrokes", null, "Shows the keys you press", false),
-        new Feature("Armor Status", Items.DIAMOND_CHESTPLATE, "Armour and tool durability", false)
+        new Feature("FPS Counter", "FPS Counter", Items.CLOCK, "Frame rate and its average", true),
+        new Feature("CPS Counter", "CPS Counter", Items.IRON_SWORD, "Clicks per second", false),
+        new Feature("Ping Display", "Ping Display", Items.ENDER_PEARL, "Your delay to the server", false),
+        new Feature("Direction HUD", "Direction HUD", Items.COMPASS, "Facing and coordinates", false),
+        new Feature("Keystrokes", "Keystrokes", null, "Shows the keys you press", false),
+        new Feature("Armor Status", "Armor Status", Items.DIAMOND_CHESTPLATE, "Armour and tool durability", false),
+        new Feature("ToggleSprint/Sneak", "ToggleSprint", Items.FEATHER, "Press once to keep sprinting", true),
+        new Feature("Zoom", "Zoom", Items.SPYGLASS, "Hold C to zoom in", true)
     );
+
+    /** Zoomify, from the mod pack, owns zooming when it is installed. */
+    private static boolean providedElsewhere(Feature feature) {
+        return feature.name().equals("Zoom") && Zoom.providedByAnotherMod();
+    }
 
     private static final int HEADER_HEIGHT = 24;
     private static final int SEARCH_HEIGHT = 22;
@@ -83,7 +92,7 @@ public class ModMenuScreen extends Screen {
     }
 
     private int columns() {
-        return Math.max(1, (panelWidth - SPACING) / (110 + SPACING));
+        return Math.max(1, (panelWidth - SPACING) / (84 + SPACING));
     }
 
     private int cardWidth() {
@@ -155,8 +164,16 @@ public class ModMenuScreen extends Screen {
 
         drawIcon(context, feature, x + w / 2, y + 3);
 
-        context.centeredText(font, feature.name(), x + w / 2, y + 29, Ui.TEXT);
+        context.centeredText(font, feature.label(), x + w / 2, y + 29, Ui.TEXT);
 
+        if (providedElsewhere(feature)) {
+            Ui.button(context, font, "ZOOMIFY", x + 4, y + 54, w - 8, 13, Ui.BUTTON, Ui.BUTTON);
+            if (hover) {
+                context.setTooltipForNextFrame(font, Component.literal("Zooming is handled by Zoomify"),
+                    context.mouseX(), context.mouseY());
+            }
+            return;
+        }
         if (feature.hasOptions()) {
             Ui.button(context, font, "Options", x + 4, y + 40, w - 8, 12, Ui.BUTTON, Ui.BUTTON_HOVER);
         }
@@ -222,8 +239,13 @@ public class ModMenuScreen extends Screen {
             if (!Ui.inside(px, py, x, y, cardWidth(), CARD_HEIGHT)) {
                 continue;
             }
+            if (providedElsewhere(feature)) {
+                return false;
+            }
             if (feature.hasOptions() && Ui.inside(px, py, x + 4, y + 40, cardWidth() - 8, 12)) {
-                minecraft.gui.setScreen(new FpsOptionsScreen(this));
+                minecraft.gui.setScreen(feature.name().equals("FPS Counter")
+                    ? new FpsOptionsScreen(this)
+                    : new ModuleOptionsScreen(this, feature.name()));
             } else {
                 config.setModEnabled(feature.name(), !config.isModEnabled(feature.name()));
                 config.saveFromGame();

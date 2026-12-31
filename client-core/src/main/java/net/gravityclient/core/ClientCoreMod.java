@@ -13,6 +13,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.gravityclient.core.config.ClientCoreConfig;
 import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
+import net.gravityclient.core.feature.ToggleSprint;
+import net.gravityclient.core.feature.Zoom;
+import net.gravityclient.core.hud.CpsHudModule;
+import net.gravityclient.core.hud.ToggleSprintHudModule;
 import net.gravityclient.core.hud.ArmorStatusHudModule;
 import net.gravityclient.core.hud.DirectionHudModule;
 import net.gravityclient.core.hud.FpsHudRenderer;
@@ -34,7 +38,9 @@ public class ClientCoreMod implements ClientModInitializer {
         new PingHudModule(),
         new DirectionHudModule(),
         new KeystrokesHudModule(),
-        new ArmorStatusHudModule()
+        new ArmorStatusHudModule(),
+        new CpsHudModule(),
+        new ToggleSprintHudModule()
     );
 
     private static final HudLayout HUD_LAYOUT = new HudLayout();
@@ -55,6 +61,10 @@ public class ClientCoreMod implements ClientModInitializer {
             InputConstants.KEY_RSHIFT, // Default key is Right Shift
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "general"))
         ));
+
+        KeyMapping.Category category = settingsKey.getCategory();
+        Zoom.register(category);
+        ClientTickEvents.START_CLIENT_TICK.register(ToggleSprint::tick);
 
         // Listen for keys pressed to open in-game Client Settings screen
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -48,6 +48,14 @@ public class ClientCoreConfig {
      * settings before it rewrites this file.
      */
     public long changedInGameAt = 0L;
+    public ModuleOptions moduleOptions = new ModuleOptions();
+
+    public static class ModuleOptions {
+        public boolean toggleSprint = true;
+        /** Off to start with: a sneak that stays on is a surprise nobody asked for. */
+        public boolean toggleSneak = false;
+        public int zoomFactor = 4;
+    }
 
     /** Share of the free screen space left of and above a module, 0 to 1. */
     public static class HudPosition {
@@ -106,6 +114,10 @@ public class ClientCoreConfig {
         if (fps == null) {
             fps = new FpsSettings();
         }
+        if (moduleOptions == null) {
+            moduleOptions = new ModuleOptions();
+        }
+        moduleOptions.zoomFactor = Math.max(2, Math.min(10, moduleOptions.zoomFactor));
         if (enabledMods == null) {
             enabledMods = new ArrayList<>();
         }
