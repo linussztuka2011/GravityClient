@@ -51,12 +51,9 @@ public class KeystrokesHudModule implements HudModule {
 
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int offset = layout.claim(anchor(), totalHeight);
-
-        int left = anchor().isLeft() ? HudPainter.MARGIN : screenWidth - HudPainter.MARGIN - rowWidth;
-        int top = anchor().isTop()
-            ? HudPainter.MARGIN + offset
-            : screenHeight - HudPainter.MARGIN - totalHeight - offset;
+        HudLayout.Box box = layout.place(anchor(), rowWidth, totalHeight, screenWidth, screenHeight);
+        int left = box.x();
+        int top = box.y();
 
         KeyMapping forward = client.options.keyUp;
         KeyMapping back = client.options.keyDown;

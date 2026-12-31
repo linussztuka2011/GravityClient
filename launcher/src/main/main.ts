@@ -3,6 +3,8 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { InstanceService } from './services/instanceService.js';
 import { SettingsService } from './services/settingsService.js';
+import { stampModSettings } from './services/clientConfigService.js';
+import { onInGameChanges, pullInGameChanges } from './services/inGameChanges.js';
 import { PackInstaller } from './services/packInstaller.js';
 import { ConfigPresetService } from './services/configPresetService.js';
 import { MinecraftPaths } from './services/minecraftPaths.js';
@@ -120,10 +122,14 @@ app.on('window-all-closed', () => {
 function setupIpcHandlers() {
   // Global settings
   ipcMain.handle('get-settings', () => {
+    pullInGameChanges();
     return SettingsService.getSettings();
   });
 
-  ipcMain.handle('save-settings', async (_event, settings) => {
+  onInGameChanges(() => mainWindow?.webContents.send('settings-changed'));
+
+  ipcMain.handle('save-settings', async (_event, incoming) => {
+    const settings = stampModSettings(SettingsService.getSettings(), incoming, Date.now());
     SettingsService.saveSettings(settings);
     // Deleting an account in the UI must also drop its stored session tokens.
     try {
@@ -513,7 +519,7 @@ function setupIpcHandlers() {
 
       // Merge over current settings so a partial export cannot blank fields out.
       const current = SettingsService.getSettings();
-      const merged = { ...current, ...parsed };
+      const merged = stampModSettings(current, { ...current, ...parsed }, Date.now());
       SettingsService.saveSettings(merged);
       return { success: true, settings: merged, path: result.filePaths[0] };
     } catch (err: any) {

@@ -8,6 +8,7 @@ import { MinecraftPaths } from './minecraftPaths.js';
 import { InstanceService } from './instanceService.js';
 import { SettingsService } from './settingsService.js';
 import { syncClientCoreConfig } from './clientConfigService.js';
+import { pullInGameChanges } from './inGameChanges.js';
 import { installClientCore, clientCoreSearchDirs } from './clientCoreInstaller.js';
 import { PackManifest, ModEntry, InstanceConfig } from '../../renderer/src/types/index.js';
 import { fileURLToPath } from 'url';
@@ -169,6 +170,7 @@ export class PackInstaller {
     // 5b. Overlay the user's live mod/HUD settings on top of the preset, so a
     // freshly applied preset does not silently discard them.
     try {
+      pullInGameChanges();
       await syncClientCoreConfig(MinecraftPaths.getInstanceDir(instance.id), SettingsService.getSettings());
       log('Applied launcher mod settings to the client-core config.', 'info');
     } catch (err: any) {

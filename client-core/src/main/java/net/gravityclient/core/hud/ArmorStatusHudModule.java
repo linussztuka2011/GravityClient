@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,18 +53,22 @@ public class ArmorStatusHudModule implements HudModule {
             }
         }
         if (equipped.isEmpty()) {
-            return;
+            if (!layout.isEditing()) {
+                return;
+            }
+            // A stand-in, so the module can be placed with no armour on.
+            equipped.add(new ItemStack(Items.IRON_HELMET));
+            equipped.add(new ItemStack(Items.IRON_CHESTPLATE));
+            equipped.add(new ItemStack(Items.IRON_LEGGINGS));
+            equipped.add(new ItemStack(Items.IRON_BOOTS));
         }
 
         int totalHeight = equipped.size() * SLOT + (equipped.size() - 1) * GAP;
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int offset = layout.claim(anchor(), totalHeight);
-
-        int x = anchor().isLeft() ? HudPainter.MARGIN : screenWidth - HudPainter.MARGIN - SLOT;
-        int top = anchor().isTop()
-            ? HudPainter.MARGIN + offset
-            : screenHeight - HudPainter.MARGIN - totalHeight - offset;
+        HudLayout.Box box = layout.place(anchor(), SLOT, totalHeight, screenWidth, screenHeight);
+        int x = box.x();
+        int top = box.y();
 
         for (int i = 0; i < equipped.size(); i++) {
             ItemStack stack = equipped.get(i);

@@ -26,14 +26,14 @@ public class PingHudModule implements HudModule {
         }
 
         PlayerInfo entry = client.getConnection().getPlayerInfo(client.player.getUUID());
-        if (entry == null) {
+        if (entry == null && !layout.isEditing()) {
             return; // Singleplayer, or the list has not synced yet.
         }
 
         HudPainter.drawLines(
             context,
             client,
-            Collections.singletonList("Ping: " + entry.getLatency() + " ms"),
+            Collections.singletonList("Ping: " + (entry == null ? 0 : entry.getLatency()) + " ms"),
             HudStyle.standard(),
             anchor(),
             layout

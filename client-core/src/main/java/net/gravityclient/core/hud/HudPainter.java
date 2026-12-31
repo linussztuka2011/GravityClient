@@ -60,12 +60,9 @@ public final class HudPainter {
 
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int stackOffset = layout.claim(anchor, boxHeight);
-
-        int boxX = anchor.isLeft() ? MARGIN : screenWidth - MARGIN - boxWidth;
-        int boxY = anchor.isTop()
-            ? MARGIN + stackOffset
-            : screenHeight - MARGIN - boxHeight - stackOffset;
+        HudLayout.Box box = layout.place(anchor, boxWidth, boxHeight, screenWidth, screenHeight);
+        int boxX = box.x();
+        int boxY = box.y();
 
         if (style.showBackground) {
             context.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, style.backgroundColor);

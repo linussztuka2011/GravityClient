@@ -2,6 +2,7 @@ package net.gravityclient.core.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.File;
@@ -9,7 +10,9 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Runtime configuration for the companion mod. The launcher writes this exact
@@ -37,6 +40,25 @@ public class ClientCoreConfig {
      */
     public List<String> enabledMods = new ArrayList<>(DEFAULT_ENABLED_MODS);
     public FpsSettings fps = new FpsSettings();
+    /** HUD modules the player has dragged somewhere; the rest stack in their corner. */
+    public Map<String, HudPosition> hudPositions = new LinkedHashMap<>();
+    /**
+     * When the player last changed something from inside the game, in epoch
+     * milliseconds. The launcher reads this to copy the change back into its own
+     * settings before it rewrites this file.
+     */
+    public long changedInGameAt = 0L;
+
+    /** Share of the free screen space left of and above a module, 0 to 1. */
+    public static class HudPosition {
+        public float x;
+        public float y;
+
+        public HudPosition(float x, float y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
 
     /** Mirrors the launcher's "Mod-Settings: FPS Counter" screen. */
     public static class FpsSettings {
@@ -87,11 +109,21 @@ public class ClientCoreConfig {
         if (enabledMods == null) {
             enabledMods = new ArrayList<>();
         }
+        if (hudPositions == null) {
+            hudPositions = new LinkedHashMap<>();
+        }
+        hudPositions.values().removeIf(position -> position == null);
         if (fps.position == null) {
             fps.position = "TOP_LEFT";
         }
         fps.backgroundOpacity = Math.max(0, Math.min(100, fps.backgroundOpacity));
         fps.fontSize = Math.max(6, Math.min(48, fps.fontSize));
+    }
+
+    /** Saves a change the player made in-game, so the launcher picks it up. */
+    public void saveFromGame() {
+        changedInGameAt = System.currentTimeMillis();
+        save();
     }
 
     public void save() {
@@ -101,10 +133,36 @@ public class ClientCoreConfig {
             parent.mkdirs();
         }
 
+        // Keep keys this class does not know about, such as ones from a preset.
+        JsonObject merged = new JsonObject();
+        if (file.exists()) {
+            try (FileReader reader = new FileReader(file)) {
+                JsonObject existing = GSON.fromJson(reader, JsonObject.class);
+                if (existing != null) {
+                    merged = existing;
+                }
+            } catch (IOException | RuntimeException ignored) {
+                // Unreadable file: replace it.
+            }
+        }
+        for (var entry : GSON.toJsonTree(this).getAsJsonObject().entrySet()) {
+            merged.add(entry.getKey(), entry.getValue());
+        }
+
         try (FileWriter writer = new FileWriter(file)) {
-            GSON.toJson(this, writer);
+            GSON.toJson(merged, writer);
         } catch (IOException e) {
             System.err.println("[GravityClient] Failed to save config file: " + e.getMessage());
+        }
+    }
+
+    public void setModEnabled(String modName, boolean enabled) {
+        enabledMods.remove(modName);
+        if (enabled) {
+            enabledMods.add(modName);
+        }
+        if (modName.equals("FPS Counter")) {
+            renderFpsOnHUD = enabled;
         }
     }
 

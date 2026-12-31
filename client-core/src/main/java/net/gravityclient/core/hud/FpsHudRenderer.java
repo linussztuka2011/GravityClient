@@ -80,7 +80,7 @@ public class FpsHudRenderer implements HudModule {
         if (!config.renderFpsOnHUD) {
             return;
         }
-        if (currentFps == 0) {
+        if (currentFps == 0 && !layout.isEditing()) {
             return; // Nothing meaningful to show yet.
         }
 

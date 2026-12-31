@@ -4,6 +4,12 @@ contextBridge.exposeInMainWorld('gravityAPI', {
   // Global settings
   getSettings: () => ipcRenderer.invoke('get-settings'),
   saveSettings: (settings: any) => ipcRenderer.invoke('save-settings', settings),
+  /** Fires when settings were changed from inside the game. */
+  onSettingsChanged: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on('settings-changed', listener);
+    return () => ipcRenderer.removeListener('settings-changed', listener);
+  },
 
   // Profiles management
   getInstances: () => ipcRenderer.invoke('get-instances'),

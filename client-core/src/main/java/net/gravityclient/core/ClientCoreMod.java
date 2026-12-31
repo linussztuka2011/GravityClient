@@ -11,7 +11,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.gravityclient.core.gui.ClientSettingsScreen;
+import net.gravityclient.core.gui.HudEditorScreen;
+import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.hud.ArmorStatusHudModule;
 import net.gravityclient.core.hud.DirectionHudModule;
 import net.gravityclient.core.hud.FpsHudRenderer;
@@ -59,7 +60,7 @@ public class ClientCoreMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (settingsKey.consumeClick()) {
                 if (client.gui.screen() == null) {
-                    client.gui.setScreen(new ClientSettingsScreen(null));
+                    client.gui.setScreen(new ModMenuScreen());
                 }
             }
         });
@@ -85,13 +86,15 @@ public class ClientCoreMod implements ClientModInitializer {
         if (client == null || client.getWindow() == null) {
             return;
         }
+        // The layout editor needs every module on screen to drag it.
+        boolean editing = client.gui.screen() instanceof HudEditorScreen;
         // Respect the player hiding the HUD with F1.
-        if (client.gui.hud.isHidden()) {
+        if (client.gui.hud.isHidden() && !editing) {
             return;
         }
 
         // Corner offsets are per-frame, so stacked modules do not drift.
-        HUD_LAYOUT.reset();
+        HUD_LAYOUT.reset(current, editing);
         for (HudModule module : HUD_MODULES) {
             if (!current.isModEnabled(module.moduleName())) {
                 continue;
@@ -100,6 +103,7 @@ public class ClientCoreMod implements ClientModInitializer {
                 continue;
             }
             try {
+                HUD_LAYOUT.begin(module.moduleName());
                 module.render(context, client, current, HUD_LAYOUT);
             } catch (RuntimeException e) {
                 // One misbehaving overlay must not take down the whole HUD.
@@ -121,18 +125,16 @@ public class ClientCoreMod implements ClientModInitializer {
         return enabled.length() == 0 ? "none" : enabled.toString();
     }
 
-    public static ClientCoreConfig getConfig() {
-        return config;
+    /** Where each module was drawn in the last frame, for the layout editor. */
+    public static HudLayout hudLayout() {
+        return HUD_LAYOUT;
     }
 
-    /**
-     * Re-reads the config from disk. The launcher rewrites the file whenever
-     * settings change, so this picks up edits made while the game is running.
-     */
-    public static ClientCoreConfig reloadConfig() {
-        // Modules read the config passed in on each render, so swapping the
-        // field is enough for the new settings to take effect immediately.
-        config = ClientCoreConfig.load();
+    public static KeyMapping settingsKey() {
+        return settingsKey;
+    }
+
+    public static ClientCoreConfig getConfig() {
         return config;
     }
 }

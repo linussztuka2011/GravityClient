@@ -7,6 +7,7 @@ import { InstanceService } from './instanceService.js';
 import { FabricInstaller } from './fabricInstaller.js';
 import { MicrosoftAuthService } from './microsoftAuthService.js';
 import { syncClientCoreConfig } from './clientConfigService.js';
+import { pullInGameChanges } from './inGameChanges.js';
 import { getSecureTokenStore, hydrateAccount } from './secureTokenStore.js';
 import { ensureJavaRuntime } from './javaRuntimeService.js';
 import { profileJvmArguments } from './jvmArguments.js';
@@ -38,6 +39,7 @@ export class LaunchService {
       return { success: false, message: `Instance ${instanceId} configuration not found.` };
     }
 
+    pullInGameChanges();
     const settings = SettingsService.getSettings();
     const activeAccount = settings.activeAccount || 'Player_Name';
 
@@ -211,6 +213,7 @@ export class LaunchService {
       });
 
       launcher.on('close', (code: any) => {
+        pullInGameChanges();
         console.log(`[MCLC CLOSE] Minecraft process closed with exit code ${code}`);
         log(`Minecraft process closed with exit code ${code}`, 'info');
       });

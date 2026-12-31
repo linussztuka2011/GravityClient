@@ -31,6 +31,10 @@ export interface GlobalSettings {
     fontSize: number;
     showAverage: boolean;
   };
+  /** HUD module positions dragged in-game; only the companion mod edits these. */
+  hudPositions?: Record<string, { x: number; y: number }>;
+  /** When the mod settings last changed, to tell which side is newer. */
+  modSettingsChangedAt?: number;
   accounts: string[];
   activeAccount: string;
   richAccounts?: RichAccount[];

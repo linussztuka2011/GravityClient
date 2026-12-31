@@ -53,6 +53,15 @@ export const App: React.FC = () => {
     logs: [],
   });
 
+  // The in-game menu can change settings while the launcher is open.
+  useEffect(
+    () =>
+      window.gravityAPI?.onSettingsChanged?.(() => {
+        window.gravityAPI.getSettings().then((loaded) => loaded && setSettings(loaded));
+      }),
+    []
+  );
+
   // Load settings, instances, manifest & Minecraft versions on startup
   useEffect(() => {
     const initData = async () => {
