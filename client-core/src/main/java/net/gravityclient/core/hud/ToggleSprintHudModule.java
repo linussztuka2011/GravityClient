@@ -29,6 +29,6 @@ public class ToggleSprintHudModule implements HudModule {
         if (ToggleSprint.sneaking()) {
             lines.add("[Sneaking (Toggled)]");
         }
-        HudPainter.drawLines(context, client, lines, HudStyle.standard(), anchor(), layout);
+        HudPainter.drawLines(context, client, lines, HudStyle.forModule(config, moduleName()), anchor(), layout);
     }
 }

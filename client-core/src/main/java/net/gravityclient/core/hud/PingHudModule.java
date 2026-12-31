@@ -34,7 +34,7 @@ public class PingHudModule implements HudModule {
             context,
             client,
             Collections.singletonList("Ping: " + (entry == null ? 0 : entry.getLatency()) + " ms"),
-            HudStyle.standard(),
+            HudStyle.forModule(config, moduleName()),
             anchor(),
             layout
         );

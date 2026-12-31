@@ -55,6 +55,19 @@ public class ClientCoreConfig {
         /** Off to start with: a sneak that stays on is a surprise nobody asked for. */
         public boolean toggleSneak = false;
         public int zoomFactor = 4;
+        /** Text colour and backing of the other text HUD modules, by module name. */
+        public Map<String, TextStyle> styles = new LinkedHashMap<>();
+        /** Set while the client has switched Minecraft's hitboxes on, so it can switch them off. */
+        public boolean hitboxesShown = false;
+
+        public TextStyle style(String module) {
+            return styles.computeIfAbsent(module, name -> new TextStyle());
+        }
+    }
+
+    public static class TextStyle {
+        public String color = "#FFFFFF";
+        public boolean background = true;
     }
 
     /** Share of the free screen space left of and above a module, 0 to 1. */
@@ -117,6 +130,10 @@ public class ClientCoreConfig {
         if (moduleOptions == null) {
             moduleOptions = new ModuleOptions();
         }
+        if (moduleOptions.styles == null) {
+            moduleOptions.styles = new LinkedHashMap<>();
+        }
+        moduleOptions.styles.values().removeIf(style -> style == null);
         moduleOptions.zoomFactor = Math.max(2, Math.min(10, moduleOptions.zoomFactor));
         if (enabledMods == null) {
             enabledMods = new ArrayList<>();

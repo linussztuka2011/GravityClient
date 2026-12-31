@@ -24,9 +24,9 @@ export const AVAILABLE_MODS: ModDef[] = [
   { id: 'ping_display', name: 'Ping Display', liveInGame: true },
   { id: 'togglesprint', name: 'ToggleSprint/Sneak', liveInGame: true },
   { id: 'direction_hud', name: 'Direction HUD', liveInGame: true },
-  { id: 'potion_effects', name: 'Potion Effects' },
+  { id: 'potion_effects', name: 'Potion Effects', liveInGame: true },
   { id: 'armor_status', name: 'Armor Status', liveInGame: true },
-  { id: 'hitbox_display', name: 'Hitbox Display' },
+  { id: 'hitbox_display', name: 'Hitbox Display', liveInGame: true },
   { id: 'item_physics', name: 'Item Physics' },
   { id: 'chat_filters', name: 'Chat Filters' },
   { id: 'skyblock_addons', name: 'Skyblock Addons' },
@@ -100,6 +100,14 @@ export const ModMenu: React.FC<ModMenuProps> = ({
                         style={{ fontSize: '0.6rem', fontWeight: 700, color: '#60FFAE', border: '1px solid rgba(96,255,174,0.4)', borderRadius: '100px', padding: '1px 6px' }}
                       >
                         LIVE
+                      </span>
+                    )}
+                    {!mod.liveInGame && (
+                      <span
+                        title="Not built into the client-core mod yet, so this switch does nothing in-game"
+                        style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--color-text-muted)', border: '1px solid currentColor', borderRadius: '100px', padding: '1px 6px' }}
+                      >
+                        SOON
                       </span>
                     )}
                   </span>

@@ -28,7 +28,16 @@ public class HudLayout {
     private String module;
     private boolean editing;
 
-    public void reset(ClientCoreConfig config, boolean editing) {
+    private int leftInset;
+    private int rightInset;
+
+    /**
+     * @param leftInset  space to leave at the left of the top-left corner, for a minimap
+     * @param rightInset space to leave above the top-right corner, for effect icons
+     */
+    public void reset(ClientCoreConfig config, boolean editing, int leftInset, int rightInset) {
+        this.leftInset = leftInset;
+        this.rightInset = rightInset;
         this.config = config;
         this.editing = editing;
         used.clear();
@@ -64,6 +73,11 @@ public class HudLayout {
             y = anchor.isTop()
                 ? HudPainter.MARGIN + offset
                 : screenHeight - HudPainter.MARGIN - height - offset;
+            if (anchor == HudAnchor.TOP_LEFT) {
+                x += leftInset;
+            } else if (anchor == HudAnchor.TOP_RIGHT) {
+                y += rightInset;
+            }
         }
         Box box = new Box(x, y, width, height);
         boxes.put(module, box);
