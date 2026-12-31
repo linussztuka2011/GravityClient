@@ -33,6 +33,8 @@ export interface GlobalSettings {
   };
   /** HUD module positions dragged in-game; only the companion mod edits these. */
   hudPositions?: Record<string, { x: number; y: number }>;
+  /** Options of in-game features, such as the zoom strength. */
+  moduleOptions?: { toggleSprint: boolean; toggleSneak: boolean; zoomFactor: number };
   /** When the mod settings last changed, to tell which side is newer. */
   modSettingsChangedAt?: number;
   accounts: string[];

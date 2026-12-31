@@ -37,6 +37,7 @@ test('takes over a change made in-game, and keeps it on the next sync', async ()
     enabledMods: ['ToggleSprint/Sneak', 'Keystrokes'],
     hudPositions: { Keystrokes: { x: 0.5, y: 1 } },
     fps: { ...c.fps, textColor: '#55FF55', fontSize: 18 },
+    moduleOptions: { toggleSprint: true, toggleSneak: true, zoomFactor: 6 },
     changedInGameAt: 2000,
   }));
 
@@ -51,6 +52,7 @@ test('takes over a change made in-game, and keeps it on the next sync', async ()
   assert.deepEqual(written.hudPositions, { Keystrokes: { x: 0.5, y: 1 } });
   assert.equal(written.fps.fontSize, 18);
   assert.equal(written.changedInGameAt, undefined);
+  assert.equal(written.moduleOptions.zoomFactor, 6);
 });
 
 test('a newer change in the launcher wins over an older one in-game', async () => {

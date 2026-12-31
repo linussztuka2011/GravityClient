@@ -1,0 +1,135 @@
+name: CI
+
+# Runs on every push, so a branch is checked before it has a pull request. The
+# pull_request trigger covers forks and the dependency review.
+on:
+  push:
+  pull_request:
+  schedule:
+    # Mondays: catches a pack mod being renamed or withdrawn on Modrinth.
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mod:
+    name: Mod build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew build
+        working-directory: client-core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-core-jar
+          path: client-core/build/libs/*.jar
+          if-no-files-found: error
+
+  game-test:
+    name: In-game test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install a virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libegl-mesa0 libegl1 libgles2
+      - name: Boot the game and use every feature
+        working-directory: client-core
+        env:
+          SDL_VIDEO_FORCE_EGL: '1'
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-test
+          path: |
+            client-core/build/run/clientGameTest/screenshots
+            client-core/build/run/clientGameTest/logs
+            client-core/build/run/clientGameTest/crash-reports
+
+  launcher:
+    name: Launcher (${{ matrix.os }})
+    needs: mod
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: launcher
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - run: npm ci
+      - name: Typecheck and build
+        run: npm run build
+      - run: npm test
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-core-jar
+          path: client-core/build/libs
+      - name: Package the app (not published)
+        run: npx electron-builder --dir --publish never
+
+  pack:
+    name: Mod pack resolves
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run build:main
+      - run: node scripts/check-pack.mjs
+
+  workflows:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker://rhysd/actionlint:1.7.7
+
+  dependencies:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Fails only on vulnerabilities a pull request adds, not ones already here.
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

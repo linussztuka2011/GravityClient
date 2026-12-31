@@ -35,6 +35,7 @@ export interface ClientCoreConfigFile {
   enabledMods: string[];
   fps: ClientCoreFpsConfig;
   hudPositions?: Record<string, { x: number; y: number }>;
+  moduleOptions?: GlobalSettings['moduleOptions'];
   /** Set by the mod when the player changes something in-game. */
   changedInGameAt?: number;
   [key: string]: unknown;
@@ -72,7 +73,7 @@ function clamp(value: number | undefined, min: number, max: number, fallback: nu
 /** Projects launcher settings onto the mod's config schema. */
 export function buildClientCoreConfig(settings: GlobalSettings): Pick<
   ClientCoreConfigFile,
-  'debugOverlay' | 'renderFpsOnHUD' | 'enabledMods' | 'fps' | 'hudPositions'
+  'debugOverlay' | 'renderFpsOnHUD' | 'enabledMods' | 'fps' | 'hudPositions' | 'moduleOptions'
 > {
   const fps = settings.fpsSettings ?? ({} as GlobalSettings['fpsSettings']);
   const enabledMods = Array.isArray(settings.enabledMods)
@@ -84,6 +85,8 @@ export function buildClientCoreConfig(settings: GlobalSettings): Pick<
     renderFpsOnHUD: enabledMods.includes('FPS Counter'),
     enabledMods,
     hudPositions: settings.hudPositions ?? {},
+    // Left out until set, so the mod keeps its own defaults.
+    ...(settings.moduleOptions ? { moduleOptions: settings.moduleOptions } : {}),
     fps: {
       position: toHudPosition(fps?.position),
       textColor: normaliseHexColor(fps?.color, '#FFFFFF'),
@@ -152,6 +155,7 @@ export function applyInGameChanges(settings: GlobalSettings, instanceDirs: strin
     ...settings,
     enabledMods: newest.enabledMods.filter((m) => typeof m === 'string'),
     hudPositions: newest.hudPositions ?? {},
+    moduleOptions: newest.moduleOptions ?? settings.moduleOptions,
     modSettingsChangedAt: newestAt,
     fpsSettings: {
       position: POSITION_LABELS[fps.position] ?? settings.fpsSettings.position,
@@ -184,6 +188,7 @@ export function stampModSettings(current: GlobalSettings, next: GlobalSettings, 
   return {
     ...next,
     hudPositions,
+    moduleOptions: current.moduleOptions,
     modSettingsChangedAt: changed ? now : current.modSettingsChangedAt,
   };
 }
