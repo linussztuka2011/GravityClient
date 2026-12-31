@@ -22,6 +22,6 @@ public class CpsHudModule implements HudModule {
     @Override
     public void render(GuiGraphicsExtractor context, Minecraft client, ClientCoreConfig config, HudLayout layout) {
         String text = "CPS: " + ClickCounter.ATTACK.perSecond() + " | " + ClickCounter.USE.perSecond();
-        HudPainter.drawLines(context, client, Collections.singletonList(text), HudStyle.standard(), anchor(), layout);
+        HudPainter.drawLines(context, client, Collections.singletonList(text), HudStyle.forModule(config, moduleName()), anchor(), layout);
     }
 }

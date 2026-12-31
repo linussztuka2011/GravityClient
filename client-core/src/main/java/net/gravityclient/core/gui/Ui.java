@@ -25,6 +25,10 @@ final class Ui {
     static final int TEXT = 0xFFFFFFFF;
     static final int MUTED = 0xFF8B949E;
 
+    static final String[] TEXT_COLORS = {
+        "#FFFFFF", "#66FCF1", "#55FF55", "#FFFF55", "#FFAA00", "#FF5555", "#FF55FF", "#5599FF"
+    };
+
     private Ui() {}
 
     static boolean inside(double px, double py, int x, int y, int width, int height) {

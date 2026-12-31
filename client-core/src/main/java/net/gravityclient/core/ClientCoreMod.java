@@ -1,6 +1,7 @@
 package net.gravityclient.core;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -14,7 +15,9 @@ import net.gravityclient.core.config.ClientCoreConfig;
 import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.feature.ToggleSprint;
+import net.gravityclient.core.feature.Hitboxes;
 import net.gravityclient.core.feature.Zoom;
+import net.gravityclient.core.hud.PotionHudModule;
 import net.gravityclient.core.hud.CpsHudModule;
 import net.gravityclient.core.hud.ToggleSprintHudModule;
 import net.gravityclient.core.hud.ArmorStatusHudModule;
@@ -40,7 +43,8 @@ public class ClientCoreMod implements ClientModInitializer {
         new KeystrokesHudModule(),
         new ArmorStatusHudModule(),
         new CpsHudModule(),
-        new ToggleSprintHudModule()
+        new ToggleSprintHudModule(),
+        new PotionHudModule()
     );
 
     private static final HudLayout HUD_LAYOUT = new HudLayout();
@@ -65,6 +69,7 @@ public class ClientCoreMod implements ClientModInitializer {
         KeyMapping.Category category = settingsKey.getCategory();
         Zoom.register(category);
         ClientTickEvents.START_CLIENT_TICK.register(ToggleSprint::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(Hitboxes::tick);
 
         // Listen for keys pressed to open in-game Client Settings screen
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -104,7 +109,10 @@ public class ClientCoreMod implements ClientModInitializer {
         }
 
         // Corner offsets are per-frame, so stacked modules do not drift.
-        HUD_LAYOUT.reset(current, editing);
+        // Keep the default corners clear of Xaero's minimap and the effect icons.
+        boolean minimap = FabricLoader.getInstance().isModLoaded("xaerominimap");
+        boolean effects = client.player != null && !client.player.getActiveEffects().isEmpty();
+        HUD_LAYOUT.reset(current, editing, minimap ? 72 : 0, effects ? 52 : 0);
         for (HudModule module : HUD_MODULES) {
             if (!current.isModEnabled(module.moduleName())) {
                 continue;

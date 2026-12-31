@@ -25,13 +25,15 @@ public class ModMenuScreen extends Screen {
     /** Names must match the launcher's Mod-Menu; only features that work are listed. */
     private static final List<Feature> FEATURES = List.of(
         new Feature("FPS Counter", "FPS Counter", Items.CLOCK, "Frame rate and its average", true),
-        new Feature("CPS Counter", "CPS Counter", Items.IRON_SWORD, "Clicks per second", false),
-        new Feature("Ping Display", "Ping Display", Items.ENDER_PEARL, "Your delay to the server", false),
-        new Feature("Direction HUD", "Direction HUD", Items.COMPASS, "Facing and coordinates", false),
+        new Feature("CPS Counter", "CPS Counter", Items.IRON_SWORD, "Clicks per second", true),
+        new Feature("Ping Display", "Ping Display", Items.ENDER_PEARL, "Your delay to the server", true),
+        new Feature("Direction HUD", "Direction HUD", Items.COMPASS, "Facing and coordinates", true),
         new Feature("Keystrokes", "Keystrokes", null, "Shows the keys you press", false),
         new Feature("Armor Status", "Armor Status", Items.DIAMOND_CHESTPLATE, "Armour and tool durability", false),
         new Feature("ToggleSprint/Sneak", "ToggleSprint", Items.FEATHER, "Press once to keep sprinting", true),
-        new Feature("Zoom", "Zoom", Items.SPYGLASS, "Hold C to zoom in", true)
+        new Feature("Zoom", "Zoom", Items.SPYGLASS, "Hold C to zoom in", true),
+        new Feature("Potion Effects", "Potion Effects", Items.POTION, "Active effects and time left", true),
+        new Feature("Hitbox Display", "Hitboxes", Items.ARMOR_STAND, "Outlines around entities", false)
     );
 
     /** Zoomify, from the mod pack, owns zooming when it is installed. */
@@ -142,6 +144,13 @@ public class ModMenuScreen extends Screen {
             drawCard(context, features.get(i), cardX(i), cardY(i), cardWidth());
         }
         context.disableScissor();
+        if (maxScroll() > 0) {
+            // A thin bar, so it is clear there are more cards below.
+            int track = gridHeight();
+            int thumb = Math.max(12, track * track / (track + maxScroll()));
+            int y = gridTop() + (track - thumb) * scroll / maxScroll();
+            context.fill(left + panelWidth - 3, y, left + panelWidth - 1, y + thumb, Ui.ACCENT);
+        }
         if (features.isEmpty()) {
             context.centeredText(font, "Nothing matches \"" + query + "\"",
                 left + panelWidth / 2, gridTop() + 30, Ui.MUTED);

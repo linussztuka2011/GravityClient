@@ -53,7 +53,7 @@ public class DirectionHudModule implements HudModule {
                 "Facing: " + cardinal(client.player.getYRot()),
                 "XYZ: " + pos.getX() + " / " + pos.getY() + " / " + pos.getZ()
             ),
-            HudStyle.standard(),
+            HudStyle.forModule(config, moduleName()),
             anchor(),
             layout
         );

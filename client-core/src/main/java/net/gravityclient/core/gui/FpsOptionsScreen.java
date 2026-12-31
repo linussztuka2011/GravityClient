@@ -9,9 +9,6 @@ import net.minecraft.network.chat.Component;
 
 /** Appearance of the FPS counter; the same settings the launcher offers. */
 public class FpsOptionsScreen extends Screen {
-    private static final String[] TEXT_COLORS = {
-        "#FFFFFF", "#66FCF1", "#55FF55", "#FFFF55", "#FFAA00", "#FF5555", "#FF55FF", "#5599FF"
-    };
     private static final int WIDTH = 240;
     private static final int HEIGHT = 172;
     private static final int ROW = 22;
@@ -49,12 +46,12 @@ public class FpsOptionsScreen extends Screen {
 
         ClientCoreConfig.FpsSettings fps = config.fps;
         label(context, 0, "Text colour");
-        for (int i = 0; i < TEXT_COLORS.length; i++) {
+        for (int i = 0; i < Ui.TEXT_COLORS.length; i++) {
             int x = left + 90 + i * 18;
-            boolean selected = TEXT_COLORS[i].equalsIgnoreCase(fps.textColor) && fps.useCustomTextColor;
+            boolean selected = Ui.TEXT_COLORS[i].equalsIgnoreCase(fps.textColor) && fps.useCustomTextColor;
             Ui.panel(context, x, rowY(0), 14, 14, selected ? Ui.ACCENT : Ui.BORDER);
             context.fill(x + 2, rowY(0) + 2, x + 12, rowY(0) + 12,
-                ClientCoreConfig.parseColor(TEXT_COLORS[i], 100, 0xFFFFFF));
+                ClientCoreConfig.parseColor(Ui.TEXT_COLORS[i], 100, 0xFFFFFF));
         }
         label(context, 1, "Background");
         toggle(context, 1, fps.showBackground);
@@ -96,9 +93,9 @@ public class FpsOptionsScreen extends Screen {
 
         ClientCoreConfig.FpsSettings fps = config.fps;
         boolean changed = false;
-        for (int i = 0; i < TEXT_COLORS.length; i++) {
+        for (int i = 0; i < Ui.TEXT_COLORS.length; i++) {
             if (Ui.inside(x, y, left + 90 + i * 18, rowY(0), 14, 14)) {
-                fps.textColor = TEXT_COLORS[i];
+                fps.textColor = Ui.TEXT_COLORS[i];
                 fps.useCustomTextColor = true;
                 changed = true;
             }

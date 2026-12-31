@@ -28,6 +28,15 @@ public class HudStyle {
         return new HudStyle(0xFFFFFFFF, ClientCoreConfig.parseColor("#000000", 50, 0x000000), true, 9);
     }
 
+    /** The player's colour and backing for a module, over the default look. */
+    public static HudStyle forModule(ClientCoreConfig config, String module) {
+        ClientCoreConfig.TextStyle style = config.moduleOptions.style(module);
+        return new HudStyle(
+            ClientCoreConfig.parseColor(style.color, 100, 0xFFFFFF),
+            ClientCoreConfig.parseColor("#000000", 50, 0x000000),
+            style.background, 9);
+    }
+
     /** Builds the FPS module's style from the synced launcher settings. */
     public static HudStyle fromFpsSettings(ClientCoreConfig.FpsSettings settings) {
         int text = settings.useCustomTextColor
