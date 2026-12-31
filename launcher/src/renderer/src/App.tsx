@@ -97,7 +97,7 @@ export const App: React.FC = () => {
       } catch (err) {
         console.warn('Failed to fetch Minecraft versions from Mojang, fallback active.', err);
         const fallbackReleases = [
-          '1.21.1', '1.21', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.19.2', '1.18.2',
+          '26.4.1', '26.3', '26.2', '1.21.11', '1.21.1', '1.21', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.19.2', '1.18.2',
           '1.17.1', '1.16.5', '1.15.2', '1.14.4', '1.13.2', '1.12.2', '1.8.9', '1.7.10', '1.0'
         ];
         const mappedFallback: McVersion[] = fallbackReleases.map(r => ({

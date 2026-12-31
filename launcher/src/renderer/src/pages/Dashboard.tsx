@@ -30,13 +30,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Modal states for creating profile
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
-  const [newProfileVersion, setNewProfileVersion] = useState('1.21');
+  // The pack's version is the only one every mod is known to resolve for.
+  const packVersion = packManifest?.minecraftVersion || '';
+  const [newProfileVersion, setNewProfileVersion] = useState(packVersion || '26.4.1');
 
   React.useEffect(() => {
-    if (mcVersions && mcVersions.length > 0) {
+    if (packVersion) {
+      setNewProfileVersion(packVersion);
+    } else if (mcVersions && mcVersions.length > 0) {
       setNewProfileVersion(mcVersions[0].id);
     }
-  }, [mcVersions]);
+  }, [mcVersions, packVersion]);
 
   // Currently selected profile in the bottom list
   const [selectedInstance, setSelectedInstance] = useState<InstanceConfig | null>(instances[0] || null);
@@ -349,7 +353,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </optgroup>
                   </>
                 ) : (
-                  <option value="1.21">1.21 (Fabric)</option>
+                  <option value="26.4.1">26.4.1 (Fabric)</option>
                 )}
               </select>
             </div>

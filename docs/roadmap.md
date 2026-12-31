@@ -44,6 +44,10 @@ Strengthen connection between the desktop launcher and the in-game Client-Core m
 
 - [x] **Secure Token Storage**:
   - Tokens moved out of `settings.json` into `secure-tokens.bin`, encrypted with Electron `safeStorage` (Windows DPAPI, macOS Keychain, Linux Secret Service) and written with owner-only permissions. Existing plaintext tokens are migrated automatically on first start.
+- [x] **Minecraft 26.4.1**:
+  - Companion mod ported from Yarn to Mojang's own names (26.x ships unobfuscated) and built with Java 25.
+  - The launcher downloads the Java version each Minecraft release asks for from Mojang, and installs the libraries pack mods depend on.
+  - BetterF3 has no 26.4.1 build yet, so it is skipped until one is published.
 - [ ] **Remaining HUD Modules**:
   - Implemented in `client-core`: FPS Counter, Ping Display, Direction HUD, Armor Status and Keystrokes, driven by a module registry gated on the launcher's `enabledMods` list.
   - Still launcher-only toggles: ToggleSprint/Sneak, Potion Effects, Hitbox Display, Item Physics, Chat Filters, Zoom, Item Filters, and the Hypixel/Skyblock add-ons.

@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { ConfigPresetService } from './configPresetService.js';
 import { ModrinthService } from './modrinthService.js';
+import { planInstall } from './modPlan.js';
 import { FabricInstaller } from './fabricInstaller.js';
 import { MinecraftPaths } from './minecraftPaths.js';
 import { InstanceService } from './instanceService.js';
@@ -61,11 +62,35 @@ export class PackInstaller {
       }
     }
 
-    const totalMods = downloadQueue.length;
+    const mcVersion = instance.minecraftVersion || manifest.minecraftVersion;
+
+    // Work out every file before touching mods/, including the libraries mods
+    // depend on. A failure here leaves the existing install intact.
+    progress(8, 'Resolving mods and their dependencies');
+    let plan;
+    try {
+      plan = await planInstall(
+        downloadQueue.map((mod) => ({
+          id: mod.id,
+          name: mod.name,
+          projectId: mod.modrinth.projectId,
+          required: manifest.requiredMods.includes(mod),
+        })),
+        (projectId) => ModrinthService.resolveMod(projectId, mcVersion)
+      );
+    } catch (err: any) {
+      log(`Could not resolve the mod list: ${err.message}`, 'error');
+      return false;
+    }
+    for (const skipped of plan.skipped) {
+      log(`Skipping ${skipped.name}: ${skipped.reason}`, 'warn');
+    }
+
+    const totalMods = plan.mods.length;
     log(`Total mods scheduled for download: ${totalMods}`, 'info');
 
     const modsDir = MinecraftPaths.getInstanceModsDir(instance.id);
-    
+
     // Clear old mods first (clean sync)
     log(`Cleaning existing mods directory...`, 'info');
     const existingFiles = fs.readdirSync(modsDir);
@@ -77,28 +102,20 @@ export class PackInstaller {
 
     // 3. Download mod files sequentially
     let modsDownloaded = 0;
-    for (const mod of downloadQueue) {
+    for (const mod of plan.mods) {
       const basePercentage = 10 + (modsDownloaded / totalMods) * 60; // scale mod downloads from 10% to 70%
-      log(`Downloading mod: ${mod.name} (${mod.id})`, 'info');
-      
+      log(`Downloading mod: ${mod.name}`, 'info');
+
       try {
-        // Resolve by Modrinth project ID, not our internal id — the two differ
-        // for some mods (FerriteCore's slug is "ferrite-core") and IDs survive
-        // project renames. downloadMod verifies the file against Modrinth's own
-        // published SHA-1 and throws if it does not match.
-        await ModrinthService.downloadMod(
-          mod.modrinth.projectId,
-          modsDir,
-          mod.id,
-          (modProgress: number) => {
-            const currentPercentage = basePercentage + (modProgress / 100) * (60 / totalMods);
-            progress(
-              Math.min(95, Math.round(currentPercentage)),
-              `Downloading ${mod.name} (${Math.round(modProgress)}%)`
-            );
-          },
-          instance.minecraftVersion || manifest.minecraftVersion
-        );
+        // downloadMod verifies the file against Modrinth's own published SHA-1
+        // and throws if it does not match.
+        await ModrinthService.downloadMod(mod.build, modsDir, mod.id, (modProgress: number) => {
+          const currentPercentage = basePercentage + (modProgress / 100) * (60 / totalMods);
+          progress(
+            Math.min(95, Math.round(currentPercentage)),
+            `Downloading ${mod.name} (${Math.round(modProgress)}%)`
+          );
+        });
 
         log(`Installed ${mod.name} (verified against Modrinth's published hash).`, 'info');
         modsDownloaded++;
@@ -118,7 +135,7 @@ export class PackInstaller {
         (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath,
         __dirname
       ),
-      instance.minecraftVersion || manifest.minecraftVersion
+      mcVersion
     );
     if (clientCore.installed) {
       log(`Installed companion mod: ${clientCore.fileName}`, 'info');

@@ -34,7 +34,7 @@ export const Instances: React.FC<InstancesProps> = ({
   const [newProfileName, setNewProfileName] = useState('');
   // The pack's version is the only one every mod is known to resolve for.
   const packVersion = packManifest?.minecraftVersion || '';
-  const [newProfileVersion, setNewProfileVersion] = useState(packVersion || '1.21');
+  const [newProfileVersion, setNewProfileVersion] = useState(packVersion || '26.4.1');
 
   React.useEffect(() => {
     // Default to the version the pack targets rather than whatever Mojang
@@ -311,7 +311,7 @@ export const Instances: React.FC<InstancesProps> = ({
                     </optgroup>
                   </>
                 ) : (
-                  <option value="1.21">1.21 (Fabric)</option>
+                  <option value="26.4.1">26.4.1 (Fabric)</option>
                 )}
               </select>
               {versionMismatch && (

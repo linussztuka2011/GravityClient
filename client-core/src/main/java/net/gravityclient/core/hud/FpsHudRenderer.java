@@ -1,8 +1,8 @@
 package net.gravityclient.core.hud;
 
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -72,7 +72,7 @@ public class FpsHudRenderer implements HudModule {
     }
 
     @Override
-    public void render(DrawContext context, MinecraftClient client, ClientCoreConfig config, HudLayout layout) {
+    public void render(GuiGraphicsExtractor context, Minecraft client, ClientCoreConfig config, HudLayout layout) {
         // Counted every frame, even before the first full second has elapsed.
         tickCounters();
 

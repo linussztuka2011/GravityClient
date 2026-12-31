@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as path from 'path';
 import pkg from 'minecraft-launcher-core';
 import { MinecraftPaths } from './minecraftPaths.js';
 import { SettingsService } from './settingsService.js';
@@ -7,6 +8,8 @@ import { FabricInstaller } from './fabricInstaller.js';
 import { MicrosoftAuthService } from './microsoftAuthService.js';
 import { syncClientCoreConfig } from './clientConfigService.js';
 import { getSecureTokenStore, hydrateAccount } from './secureTokenStore.js';
+import { ensureJavaRuntime } from './javaRuntimeService.js';
+import { profileJvmArguments } from './jvmArguments.js';
 
 // Resolve Client from MCLC ESM wrapper
 // @ts-ignore
@@ -160,13 +163,24 @@ export class LaunchService {
       }
     };
 
-    if (settings.customJava && settings.customJava.trim() !== '') {
-      if (fs.existsSync(settings.customJava.trim())) {
-        opts.javaPath = settings.customJava.trim();
-        log(`Using custom JVM executable: ${opts.javaPath}`, 'info');
-      } else {
-        log(`Custom JVM path not found: ${settings.customJava}. Falling back to default JRE.`, 'warn');
-      }
+    // Each Minecraft version names the Java it needs; 26.x wants Java 25.
+    try {
+      const profile = JSON.parse(
+        fs.readFileSync(path.join(rootDir, 'versions', versionId, `${versionId}.json`), 'utf8')
+      );
+      progress(60, 'Checking Java runtime');
+      opts.javaPath = await ensureJavaRuntime({
+        component: profile.javaVersion?.component ?? 'jre-legacy',
+        majorVersion: profile.javaVersion?.majorVersion ?? 8,
+        runtimeRoot: path.join(rootDir, 'runtime'),
+        customJava: settings.customJava,
+        log,
+        onProgress: (pct) => progress(60 + Math.round(pct * 0.14), `Downloading Java (${pct}%)`),
+      });
+      opts.customArgs = profileJvmArguments(profile, process.platform, process.arch);
+    } catch (err: any) {
+      log(err.message, 'error');
+      return { success: false, message: err.message };
     }
 
     // 5. Fire off the launch

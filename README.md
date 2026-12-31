@@ -1,6 +1,6 @@
 # GravityClient
 
-An elegant, private Minecraft client launcher and companion client-core Fabric mod ecosystem. Built with Electron, React, TypeScript, Vite, and Java 21, GravityClient isolates standard optimizations and customized config presets in independent profile environments.
+An elegant, private Minecraft client launcher and companion client-core Fabric mod ecosystem. Built with Electron, React, TypeScript, Vite, and Java 25, GravityClient isolates standard optimizations and customized config presets in independent profile environments.
 
 ---
 
@@ -54,7 +54,7 @@ including a mock server that speaks the actual Server List Ping protocol.
 ### Client-Core Mod (`/client-core`)
 
 #### Requirements:
-- **Java Development Kit (JDK) 21**
+- **Java 17 or newer** to start Gradle. It downloads the JDK 25 the build needs by itself.
 
 #### 1. Compile the Fabric Mod:
 To compile classes and bundle the final `.jar` archive under `client-core/build/libs/`, run:
@@ -94,7 +94,7 @@ requires — use it rather than a system-wide `gradle`, which may be too new.
 │   ├── tsconfig.json
 │   └── vite.config.ts
 │
-├── client-core/            # Companion client-side Fabric mod (Java 21 Gradle)
+├── client-core/            # Companion client-side Fabric mod (Java 25 Gradle)
 │   ├── src/main/java/      # Init modules, synchronization config files, menu mixins
 │   ├── src/main/resources/ # fabric.mod.json, mixin declarations
 │   └── build.gradle
@@ -116,7 +116,7 @@ requires — use it rather than a system-wide `gradle`, which may be too new.
 - **Milestone 2 (Manifest)**: Created standard `packs/standard/pack.json` with required/optional groups mapping real Modrinth metadata.
 - **Milestone 3 (Presets)**: Implemented Balanced, Performance, and Visual overlays with custom properties for Sodium and BetterF3.
 - **Milestone 4 (Launcher)**: Formulated an Electron-React-TS frame-less dashboard with active progress bars and terminal logs.
-- **Milestone 5 (Companion Mod)**: Fabric Java 21 initializers, right-shift GUI settings placeholder, and custom title screen branding mixins.
+- **Milestone 5 (Companion Mod)**: Fabric Java 25 initializers, right-shift GUI settings placeholder, and custom title screen branding mixins.
 - **Milestone 6 (Microsoft Auth & Launch)**: Device Code OAuth through to Minecraft Services, plus real process spawning via `minecraft-launcher-core`.
 - **Milestone 7 (Real Game Data)**: The screens that used to show placeholder rows now read and write the game's own files:
   - **Singleplayer** parses each world's `level.dat` (gzipped NBT) for name, game mode, version, last-played and on-disk size, and performs real rename/duplicate/delete.
