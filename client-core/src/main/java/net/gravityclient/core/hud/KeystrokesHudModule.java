@@ -1,9 +1,9 @@
 package net.gravityclient.core.hud;
 
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.KeyMapping;
 
 /**
  * Draws the classic WASD + mouse key display, reading live pressed state from
@@ -27,11 +27,11 @@ public class KeystrokesHudModule implements HudModule {
         return HudAnchor.BOTTOM_LEFT;
     }
 
-    private void drawKey(DrawContext context, MinecraftClient client, int x, int y, int w, String label, boolean pressed) {
+    private void drawKey(GuiGraphicsExtractor context, Minecraft client, int x, int y, int w, String label, boolean pressed) {
         context.fill(x, y, x + w, y + KEY, pressed ? PRESSED_BG : IDLE_BG);
-        int textWidth = client.textRenderer.getWidth(label);
-        context.drawTextWithShadow(
-            client.textRenderer,
+        int textWidth = client.font.width(label);
+        context.text(
+            client.font,
             label,
             x + (w - textWidth) / 2,
             y + (KEY - 8) / 2,
@@ -40,8 +40,8 @@ public class KeystrokesHudModule implements HudModule {
     }
 
     @Override
-    public void render(DrawContext context, MinecraftClient client, ClientCoreConfig config, HudLayout layout) {
-        if (client.player == null || client.options == null || client.textRenderer == null || client.getWindow() == null) {
+    public void render(GuiGraphicsExtractor context, Minecraft client, ClientCoreConfig config, HudLayout layout) {
+        if (client.player == null || client.options == null || client.font == null || client.getWindow() == null) {
             return;
         }
 
@@ -49,39 +49,36 @@ public class KeystrokesHudModule implements HudModule {
         int rowWidth = KEY * 3 + GAP * 2;
         int totalHeight = KEY * 4 + GAP * 3;
 
-        int screenWidth = client.getWindow().getScaledWidth();
-        int screenHeight = client.getWindow().getScaledHeight();
-        int offset = layout.claim(anchor(), totalHeight);
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        HudLayout.Box box = layout.place(anchor(), rowWidth, totalHeight, screenWidth, screenHeight);
+        int left = box.x();
+        int top = box.y();
 
-        int left = anchor().isLeft() ? HudPainter.MARGIN : screenWidth - HudPainter.MARGIN - rowWidth;
-        int top = anchor().isTop()
-            ? HudPainter.MARGIN + offset
-            : screenHeight - HudPainter.MARGIN - totalHeight - offset;
-
-        KeyBinding forward = client.options.forwardKey;
-        KeyBinding back = client.options.backKey;
-        KeyBinding leftKey = client.options.leftKey;
-        KeyBinding rightKey = client.options.rightKey;
-        KeyBinding jump = client.options.jumpKey;
-        KeyBinding attack = client.options.attackKey;
-        KeyBinding use = client.options.useKey;
+        KeyMapping forward = client.options.keyUp;
+        KeyMapping back = client.options.keyDown;
+        KeyMapping leftKey = client.options.keyLeft;
+        KeyMapping rightKey = client.options.keyRight;
+        KeyMapping jump = client.options.keyJump;
+        KeyMapping attack = client.options.keyAttack;
+        KeyMapping use = client.options.keyUse;
 
         // Row 1: forward, centred.
-        drawKey(context, client, left + KEY + GAP, top, KEY, "W", forward.isPressed());
+        drawKey(context, client, left + KEY + GAP, top, KEY, "W", forward.isDown());
 
         // Row 2: strafe left, back, strafe right.
         int row2 = top + KEY + GAP;
-        drawKey(context, client, left, row2, KEY, "A", leftKey.isPressed());
-        drawKey(context, client, left + KEY + GAP, row2, KEY, "S", back.isPressed());
-        drawKey(context, client, left + (KEY + GAP) * 2, row2, KEY, "D", rightKey.isPressed());
+        drawKey(context, client, left, row2, KEY, "A", leftKey.isDown());
+        drawKey(context, client, left + KEY + GAP, row2, KEY, "S", back.isDown());
+        drawKey(context, client, left + (KEY + GAP) * 2, row2, KEY, "D", rightKey.isDown());
 
         // Row 3: mouse buttons, each spanning half the block.
         int row3 = row2 + KEY + GAP;
         int halfWidth = (rowWidth - GAP) / 2;
-        drawKey(context, client, left, row3, halfWidth, "LMB", attack.isPressed());
-        drawKey(context, client, left + halfWidth + GAP, row3, rowWidth - halfWidth - GAP, "RMB", use.isPressed());
+        drawKey(context, client, left, row3, halfWidth, "LMB", attack.isDown());
+        drawKey(context, client, left + halfWidth + GAP, row3, rowWidth - halfWidth - GAP, "RMB", use.isDown());
 
         // Row 4: jump, full width.
-        drawKey(context, client, left, row3 + KEY + GAP, rowWidth, "____", jump.isPressed());
+        drawKey(context, client, left, row3 + KEY + GAP, rowWidth, "____", jump.isDown());
     }
 }

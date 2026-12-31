@@ -1,8 +1,8 @@
 package net.gravityclient.core.hud;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2fStack;
 
 import java.util.List;
@@ -29,10 +29,10 @@ public final class HudPainter {
         return lineHeight * lines.size() + PADDING * 2;
     }
 
-    public static int measureWidth(List<String> lines, HudStyle style, TextRenderer textRenderer) {
+    public static int measureWidth(List<String> lines, HudStyle style, Font font) {
         int widest = 0;
         for (String line : lines) {
-            widest = Math.max(widest, textRenderer.getWidth(line));
+            widest = Math.max(widest, font.width(line));
         }
         return Math.round(widest * style.scale()) + PADDING * 2;
     }
@@ -42,39 +42,35 @@ public final class HudPainter {
      * modules already claimed at that corner.
      */
     public static void drawLines(
-        DrawContext context,
-        MinecraftClient client,
+        GuiGraphicsExtractor context,
+        Minecraft client,
         List<String> lines,
         HudStyle style,
         HudAnchor anchor,
         HudLayout layout
     ) {
-        if (lines.isEmpty() || client.textRenderer == null || client.getWindow() == null) {
+        if (lines.isEmpty() || client.font == null || client.getWindow() == null) {
             return;
         }
 
-        TextRenderer textRenderer = client.textRenderer;
+        Font font = client.font;
         float scale = style.scale();
-        int boxWidth = measureWidth(lines, style, textRenderer);
+        int boxWidth = measureWidth(lines, style, font);
         int boxHeight = measureHeight(lines, style);
 
-        int screenWidth = client.getWindow().getScaledWidth();
-        int screenHeight = client.getWindow().getScaledHeight();
-        int stackOffset = layout.claim(anchor, boxHeight);
-
-        int boxX = anchor.isLeft() ? MARGIN : screenWidth - MARGIN - boxWidth;
-        int boxY = anchor.isTop()
-            ? MARGIN + stackOffset
-            : screenHeight - MARGIN - boxHeight - stackOffset;
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        HudLayout.Box box = layout.place(anchor, boxWidth, boxHeight, screenWidth, screenHeight);
+        int boxX = box.x();
+        int boxY = box.y();
 
         if (style.showBackground) {
             context.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, style.backgroundColor);
         }
 
-        // Since 1.21.11 the GUI uses a 2D matrix stack (Matrix3x2fStack) rather
-        // than the old 3D MatrixStack. Scaling is applied around the origin, so
-        // draw coordinates are divided back out.
-        Matrix3x2fStack matrices = context.getMatrices();
+        // The GUI uses a 2D matrix stack. Scaling is applied around the
+        // origin, so draw coordinates are divided back out.
+        Matrix3x2fStack matrices = context.pose();
         matrices.pushMatrix();
         matrices.scale(scale, scale);
 
@@ -82,8 +78,8 @@ public final class HudPainter {
         for (int i = 0; i < lines.size(); i++) {
             int textX = boxX + PADDING;
             int textY = boxY + PADDING + lineHeight * i;
-            context.drawTextWithShadow(
-                textRenderer,
+            context.text(
+                font,
                 lines.get(i),
                 Math.round(textX / scale),
                 Math.round(textY / scale),

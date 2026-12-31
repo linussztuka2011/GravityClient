@@ -1,10 +1,10 @@
 package net.gravityclient.core.hud;
 
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 
 import java.util.Arrays;
 
@@ -26,7 +26,7 @@ public class DirectionHudModule implements HudModule {
      * In Minecraft yaw 0 faces south (+Z) and increases clockwise.
      */
     private static String cardinal(float yaw) {
-        int sector = Math.floorMod(Math.round(MathHelper.wrapDegrees(yaw) / 45.0f), 8);
+        int sector = Math.floorMod(Math.round(Mth.wrapDegrees(yaw) / 45.0f), 8);
         return switch (sector) {
             case 0 -> "South (+Z)";
             case 1 -> "South West";
@@ -40,17 +40,17 @@ public class DirectionHudModule implements HudModule {
     }
 
     @Override
-    public void render(DrawContext context, MinecraftClient client, ClientCoreConfig config, HudLayout layout) {
+    public void render(GuiGraphicsExtractor context, Minecraft client, ClientCoreConfig config, HudLayout layout) {
         if (client.player == null) {
             return;
         }
 
-        BlockPos pos = client.player.getBlockPos();
+        BlockPos pos = client.player.blockPosition();
         HudPainter.drawLines(
             context,
             client,
             Arrays.asList(
-                "Facing: " + cardinal(client.player.getYaw()),
+                "Facing: " + cardinal(client.player.getYRot()),
                 "XYZ: " + pos.getX() + " / " + pos.getY() + " / " + pos.getZ()
             ),
             HudStyle.standard(),

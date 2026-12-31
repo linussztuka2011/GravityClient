@@ -44,15 +44,20 @@ Strengthen connection between the desktop launcher and the in-game Client-Core m
 
 - [x] **Secure Token Storage**:
   - Tokens moved out of `settings.json` into `secure-tokens.bin`, encrypted with Electron `safeStorage` (Windows DPAPI, macOS Keychain, Linux Secret Service) and written with owner-only permissions. Existing plaintext tokens are migrated automatically on first start.
+- [x] **Minecraft 26.4.1**:
+  - Companion mod ported from Yarn to Mojang's own names (26.x ships unobfuscated) and built with Java 25.
+  - The launcher downloads the Java version each Minecraft release asks for from Mojang, and installs the libraries pack mods depend on.
+  - BetterF3 has no 26.4.1 build yet, so it is skipped until one is published.
 - [ ] **Remaining HUD Modules**:
   - Implemented in `client-core`: FPS Counter, Ping Display, Direction HUD, Armor Status and Keystrokes, driven by a module registry gated on the launcher's `enabledMods` list.
   - Still launcher-only toggles: ToggleSprint/Sneak, Potion Effects, Hitbox Display, Item Physics, Chat Filters, Zoom, Item Filters, and the Hypixel/Skyblock add-ons.
-  - Per-module position and colour settings (the launcher only exposes styling for the FPS Counter today).
+  - Per-module colour settings (only the FPS Counter has styling options today).
 - [ ] **Cross-Process Local API Sync**:
   - Establish a secure local WebSocket server or IPC socket within the launcher.
   - Let the client-core Fabric mod connect in-game to read real-time launcher states, active profiles, and preset metadata.
-- [ ] **Launcher GUI Custom Overlay**:
-  - Enable launcher settings menus directly from the Fabric mod Client Settings GUI.
+- [x] **In-Game Mod Menu**:
+  - Right Shift opens a card menu with search, on/off toggles, FPS counter options and a drag-and-drop HUD layout editor.
+  - Changes made in-game are copied back into the launcher settings.
 - [ ] **Automated Delta Updates**:
   - Implement incremental file syncing for mods and configs to minimize bandwidth.
   - Auto-check for mod updates against Modrinth version targets on launcher startup.

@@ -34,6 +34,9 @@ export interface ClientCoreConfigFile {
   renderFpsOnHUD: boolean;
   enabledMods: string[];
   fps: ClientCoreFpsConfig;
+  hudPositions?: Record<string, { x: number; y: number }>;
+  /** Set by the mod when the player changes something in-game. */
+  changedInGameAt?: number;
   [key: string]: unknown;
 }
 
@@ -69,7 +72,7 @@ function clamp(value: number | undefined, min: number, max: number, fallback: nu
 /** Projects launcher settings onto the mod's config schema. */
 export function buildClientCoreConfig(settings: GlobalSettings): Pick<
   ClientCoreConfigFile,
-  'debugOverlay' | 'renderFpsOnHUD' | 'enabledMods' | 'fps'
+  'debugOverlay' | 'renderFpsOnHUD' | 'enabledMods' | 'fps' | 'hudPositions'
 > {
   const fps = settings.fpsSettings ?? ({} as GlobalSettings['fpsSettings']);
   const enabledMods = Array.isArray(settings.enabledMods)
@@ -80,6 +83,7 @@ export function buildClientCoreConfig(settings: GlobalSettings): Pick<
     debugOverlay: Boolean(settings.debugMode),
     renderFpsOnHUD: enabledMods.includes('FPS Counter'),
     enabledMods,
+    hudPositions: settings.hudPositions ?? {},
     fps: {
       position: toHudPosition(fps?.position),
       textColor: normaliseHexColor(fps?.color, '#FFFFFF'),
@@ -112,6 +116,78 @@ const DEFAULTS: ClientCoreConfigFile = {
   },
 };
 
+const POSITION_LABELS: Record<HudPosition, string> = {
+  TOP_LEFT: 'Top Left',
+  TOP_RIGHT: 'Top Right',
+  BOTTOM_LEFT: 'Bottom Left',
+  BOTTOM_RIGHT: 'Bottom Right',
+};
+
+/**
+ * The reverse of {@link buildClientCoreConfig}: takes over what the player
+ * changed in-game. Returns null when no instance holds a change newer than the
+ * launcher's own settings.
+ */
+export function applyInGameChanges(settings: GlobalSettings, instanceDirs: string[]): GlobalSettings | null {
+  let newest: ClientCoreConfigFile | null = null;
+  let newestAt = settings.modSettingsChangedAt ?? 0;
+
+  for (const dir of instanceDirs) {
+    try {
+      const file = JSON.parse(
+        fs.readFileSync(path.join(dir, 'config', CLIENT_CORE_CONFIG_FILE), 'utf8')
+      ) as ClientCoreConfigFile;
+      if (Number(file.changedInGameAt) > newestAt && Array.isArray(file.enabledMods) && file.fps) {
+        newest = file;
+        newestAt = Number(file.changedInGameAt);
+      }
+    } catch {
+      // No config yet, or unreadable: nothing to take from this instance.
+    }
+  }
+  if (!newest) return null;
+
+  const fps = newest.fps;
+  return {
+    ...settings,
+    enabledMods: newest.enabledMods.filter((m) => typeof m === 'string'),
+    hudPositions: newest.hudPositions ?? {},
+    modSettingsChangedAt: newestAt,
+    fpsSettings: {
+      position: POSITION_LABELS[fps.position] ?? settings.fpsSettings.position,
+      color: fps.textColor,
+      textColorToggle: fps.useCustomTextColor,
+      background: fps.background,
+      backgroundToggle: fps.showBackground,
+      opacity: fps.backgroundOpacity,
+      fontSize: fps.fontSize,
+      showAverage: fps.showAverage,
+    },
+  };
+}
+
+/**
+ * Prepares settings coming from the launcher window for saving: notes when the
+ * mod settings changed, and keeps the fields the window does not own.
+ */
+export function stampModSettings(current: GlobalSettings, next: GlobalSettings, now: number): GlobalSettings {
+  const changed =
+    JSON.stringify([current.enabledMods, current.fpsSettings]) !==
+    JSON.stringify([next.enabledMods, next.fpsSettings]);
+
+  const hudPositions = { ...(current.hudPositions ?? {}) };
+  // Choosing a corner in the launcher overrides where the counter was dragged.
+  if (current.fpsSettings?.position !== next.fpsSettings?.position) {
+    delete hudPositions['FPS Counter'];
+  }
+
+  return {
+    ...next,
+    hudPositions,
+    modSettingsChangedAt: changed ? now : current.modSettingsChangedAt,
+  };
+}
+
 /**
  * Writes the mod config for one instance, merging over whatever is already
  * there. Returns the path written so callers can log it.
@@ -135,6 +211,9 @@ export async function syncClientCoreConfig(instanceDir: string, settings: Global
     ...existing,
     ...buildClientCoreConfig(settings),
   };
+
+  // Anything newer was copied into the launcher settings before this point.
+  delete merged.changedInGameAt;
 
   await fs.promises.mkdir(configDir, { recursive: true });
   const tempPath = `${target}.gravity-tmp`;

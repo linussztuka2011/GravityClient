@@ -1,8 +1,8 @@
 package net.gravityclient.core.hud;
 
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * One toggleable in-game overlay.
@@ -24,5 +24,5 @@ public interface HudModule {
         return true;
     }
 
-    void render(DrawContext context, MinecraftClient client, ClientCoreConfig config, HudLayout layout);
+    void render(GuiGraphicsExtractor context, Minecraft client, ClientCoreConfig config, HudLayout layout);
 }

@@ -177,7 +177,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
             {/* Custom Java executable */}
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Custom Java Path (JDK 21 required)</label>
+              <label>Custom Java Path (optional; the right Java is downloaded automatically)</label>
               <input
                 type="text"
                 className="form-control"
@@ -306,7 +306,7 @@ export const Settings: React.FC<SettingsProps> = ({
             <h3 style={{ fontSize: '1.5rem', fontWeight: 700 }} className="cyan-gradient-text">Ecosystem Credits</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.95rem', color: 'var(--color-text-secondary)', textAlign: 'left', background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '12px' }}>
               <div><strong>Launcher:</strong> Electron, React, TypeScript, Vite</div>
-              <div><strong>Companion mod:</strong> Fabric Loader, Java 21</div>
+              <div><strong>Companion mod:</strong> Fabric Loader, Java 25</div>
               <div><strong>Mod distribution:</strong> Modrinth API</div>
               <div><strong>Version:</strong> v1.0.0</div>
             </div>

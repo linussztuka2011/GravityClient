@@ -175,6 +175,7 @@ declare global {
     gravityAPI: {
       getSettings(): Promise<GlobalSettings>;
       saveSettings(settings: GlobalSettings): Promise<boolean>;
+      onSettingsChanged(callback: () => void): () => void;
       getInstances(): Promise<InstanceConfig[]>;
       createInstance(name: string, mcVersion: string): Promise<InstanceConfig>;
       updateInstance(config: InstanceConfig): Promise<boolean>;

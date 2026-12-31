@@ -2,15 +2,17 @@ package net.gravityclient.core;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.Identifier;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.gravityclient.core.gui.ClientSettingsScreen;
+import net.gravityclient.core.gui.HudEditorScreen;
+import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.hud.ArmorStatusHudModule;
 import net.gravityclient.core.hud.DirectionHudModule;
 import net.gravityclient.core.hud.FpsHudRenderer;
@@ -18,13 +20,12 @@ import net.gravityclient.core.hud.HudLayout;
 import net.gravityclient.core.hud.HudModule;
 import net.gravityclient.core.hud.KeystrokesHudModule;
 import net.gravityclient.core.hud.PingHudModule;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 public class ClientCoreMod implements ClientModInitializer {
     public static final String MOD_ID = "gravity-client-core";
-    private static KeyBinding settingsKeyBinding;
+    private static KeyMapping settingsKey;
     private static ClientCoreConfig config;
 
     /** Every overlay the mod can draw; each is gated on the launcher's toggles. */
@@ -46,49 +47,54 @@ public class ClientCoreMod implements ClientModInitializer {
         config = ClientCoreConfig.load();
 
         // Register custom Right Shift keybind to open settings.
-        // Since 1.21.11 the category is a KeyBinding.Category record keyed by an
-        // Identifier rather than a raw translation-key string.
-        settingsKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        // Key codes come from InputConstants: 26.3 replaced GLFW with SDL, so
+        // the old GLFW constants no longer match.
+        settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.gravityclient.settings", // Key description translation key
-            InputUtil.Type.KEYSYM,
-            GLFW.GLFW_KEY_RIGHT_SHIFT, // Default key is Right Shift
-            KeyBinding.Category.create(Identifier.of(MOD_ID, "general"))
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_RSHIFT, // Default key is Right Shift
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "general"))
         ));
 
         // Listen for keys pressed to open in-game Client Settings screen
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (settingsKeyBinding.wasPressed()) {
-                if (client.currentScreen == null) {
-                    client.setScreen(new ClientSettingsScreen(null));
+            while (settingsKey.consumeClick()) {
+                if (client.gui.screen() == null) {
+                    client.gui.setScreen(new ModMenuScreen());
                 }
             }
         });
 
-        // Draw the enabled overlays. The second callback argument changes type
-        // across versions, so it is left inferred and unused.
-        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> renderHud(drawContext));
+        // Draw the enabled overlays underneath chat, so chat stays readable.
+        HudElementRegistry.attachElementBefore(
+            VanillaHudElements.CHAT,
+            Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
+            ClientCoreMod::renderHud
+        );
 
         System.out.println("[GravityClient] Successfully bound settings trigger (Default: RIGHT_SHIFT).");
         System.out.println("[GravityClient] Active HUD modules: " + describeEnabledModules());
     }
 
-    private static void renderHud(DrawContext context) {
+    private static void renderHud(GuiGraphicsExtractor context) {
         ClientCoreConfig current = config;
         if (current == null) {
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client == null || client.getWindow() == null) {
             return;
         }
+        // The layout editor needs every module on screen to drag it.
+        boolean editing = client.gui.screen() instanceof HudEditorScreen;
         // Respect the player hiding the HUD with F1.
-        if (client.options != null && client.options.hudHidden) {
+        if (client.gui.hud.isHidden() && !editing) {
             return;
         }
 
         // Corner offsets are per-frame, so stacked modules do not drift.
-        HUD_LAYOUT.reset();
+        HUD_LAYOUT.reset(current, editing);
         for (HudModule module : HUD_MODULES) {
             if (!current.isModEnabled(module.moduleName())) {
                 continue;
@@ -97,6 +103,7 @@ public class ClientCoreMod implements ClientModInitializer {
                 continue;
             }
             try {
+                HUD_LAYOUT.begin(module.moduleName());
                 module.render(context, client, current, HUD_LAYOUT);
             } catch (RuntimeException e) {
                 // One misbehaving overlay must not take down the whole HUD.
@@ -118,18 +125,16 @@ public class ClientCoreMod implements ClientModInitializer {
         return enabled.length() == 0 ? "none" : enabled.toString();
     }
 
-    public static ClientCoreConfig getConfig() {
-        return config;
+    /** Where each module was drawn in the last frame, for the layout editor. */
+    public static HudLayout hudLayout() {
+        return HUD_LAYOUT;
     }
 
-    /**
-     * Re-reads the config from disk. The launcher rewrites the file whenever
-     * settings change, so this picks up edits made while the game is running.
-     */
-    public static ClientCoreConfig reloadConfig() {
-        // Modules read the config passed in on each render, so swapping the
-        // field is enough for the new settings to take effect immediately.
-        config = ClientCoreConfig.load();
+    public static KeyMapping settingsKey() {
+        return settingsKey;
+    }
+
+    public static ClientCoreConfig getConfig() {
         return config;
     }
 }

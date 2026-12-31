@@ -1,9 +1,9 @@
 package net.gravityclient.core.hud;
 
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.Collections;
 
@@ -20,20 +20,20 @@ public class PingHudModule implements HudModule {
     }
 
     @Override
-    public void render(DrawContext context, MinecraftClient client, ClientCoreConfig config, HudLayout layout) {
-        if (client.player == null || client.getNetworkHandler() == null) {
+    public void render(GuiGraphicsExtractor context, Minecraft client, ClientCoreConfig config, HudLayout layout) {
+        if (client.player == null || client.getConnection() == null) {
             return;
         }
 
-        PlayerListEntry entry = client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
-        if (entry == null) {
+        PlayerInfo entry = client.getConnection().getPlayerInfo(client.player.getUUID());
+        if (entry == null && !layout.isEditing()) {
             return; // Singleplayer, or the list has not synced yet.
         }
 
         HudPainter.drawLines(
             context,
             client,
-            Collections.singletonList("Ping: " + entry.getLatency() + " ms"),
+            Collections.singletonList("Ping: " + (entry == null ? 0 : entry.getLatency()) + " ms"),
             HudStyle.standard(),
             anchor(),
             layout

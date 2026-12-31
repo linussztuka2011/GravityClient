@@ -19,6 +19,24 @@ export interface ModrinthSearchResult {
   categories: string[];
 }
 
+export interface ResolvedMod {
+  projectId: string;
+  versionNumber: string;
+  filename: string;
+  url: string;
+  sha1?: string;
+  /** Project IDs this build will not load without. */
+  requiredProjects: string[];
+}
+
+/** The project exists but has published nothing for this Minecraft version. */
+export class NoCompatibleBuildError extends Error {
+  /** False when the project has no Fabric build for any Minecraft version. */
+  constructor(message: string, readonly hasFabricBuild: boolean = true) {
+    super(message);
+  }
+}
+
 export class ModrinthService {
   /**
    * Performs a live search on Modrinth for compatible Fabric mods.
@@ -140,41 +158,21 @@ export class ModrinthService {
   }
 
   /**
-   * Downloads the newest Fabric build of a Modrinth project for the given
-   * Minecraft version and saves it as `<fileName>.jar`.
+   * Finds the newest Fabric build of a Modrinth project for a Minecraft
+   * version, along with the other projects that build says it requires.
    *
    * `project` should be a Modrinth project ID. The API also accepts slugs, but
    * IDs are stable while slugs get renamed — resolving by slug is what made
    * FerriteCore fail, since its slug is "ferrite-core" rather than the internal
    * id "ferritecore".
-   *
-   * Integrity is checked against the SHA-1 Modrinth publishes for the exact
-   * file that was downloaded, so a truncated or corrupted transfer is caught
-   * without pinning a hash in the manifest that goes stale on every update.
    */
-  static async downloadMod(
-    project: string,
-    destDir: string,
-    fileName: string,
-    onProgress?: (progress: number) => void,
-    mcVersion: string = '1.21'
-  ): Promise<string> {
-    console.log(`[ModrinthService] Resolving "${project}" for Minecraft ${mcVersion}`);
-
-    if (!fs.existsSync(destDir)) {
-      fs.mkdirSync(destDir, { recursive: true });
-    }
-
-    const destPath = path.join(destDir, `${fileName}.jar`);
-
+  static async resolveMod(project: string, mcVersion: string): Promise<ResolvedMod> {
     // Ask Modrinth to filter server-side so we only get candidate builds.
     const query = new URLSearchParams({
       game_versions: JSON.stringify([mcVersion]),
       loaders: JSON.stringify(['fabric']),
     });
-    const versionsUrl = `https://api.modrinth.com/v2/project/${project}/version?${query}`;
-
-    const res = await fetch(versionsUrl, {
+    const res = await fetch(`https://api.modrinth.com/v2/project/${project}/version?${query}`, {
       headers: { 'User-Agent': MODRINTH_USER_AGENT },
     });
 
@@ -189,12 +187,17 @@ export class ModrinthService {
 
     const versions = (await res.json()) as any[];
     if (!Array.isArray(versions) || versions.length === 0) {
-      throw new Error(`No Fabric build of "${project}" supports Minecraft ${mcVersion}.`);
+      const any = await fetch(`https://api.modrinth.com/v2/project/${project}/version?loaders=%5B%22fabric%22%5D`, {
+        headers: { 'User-Agent': MODRINTH_USER_AGENT },
+      });
+      throw new NoCompatibleBuildError(
+        `No Fabric build of "${project}" supports Minecraft ${mcVersion}.`,
+        !any.ok || ((await any.json()) as any[]).length > 0
+      );
     }
 
     // Modrinth returns newest first; prefer a release over a beta/alpha.
-    const chosen =
-      versions.find((v: any) => v.version_type === 'release') ?? versions[0];
+    const chosen = versions.find((v: any) => v.version_type === 'release') ?? versions[0];
 
     const files = chosen.files || [];
     const targetFile = files.find((f: any) => f.primary) || files[0];
@@ -202,21 +205,39 @@ export class ModrinthService {
       throw new Error(`Version ${chosen.version_number} of "${project}" has no downloadable file.`);
     }
 
-    console.log(`[ModrinthService] ${project} -> ${targetFile.filename} (${chosen.version_number})`);
+    return {
+      projectId: project,
+      versionNumber: chosen.version_number,
+      filename: targetFile.filename,
+      url: targetFile.url,
+      sha1: targetFile.hashes?.sha1,
+      requiredProjects: (chosen.dependencies ?? [])
+        .filter((d: any) => d.dependency_type === 'required' && d.project_id)
+        .map((d: any) => d.project_id),
+    };
+  }
 
-    if (onProgress) onProgress(5);
+  /**
+   * Downloads a resolved build as `<fileName>.jar`.
+   *
+   * Integrity is checked against the SHA-1 Modrinth publishes for this exact
+   * file, so a truncated transfer is caught and the partial file discarded.
+   */
+  static async downloadMod(
+    mod: ResolvedMod,
+    destDir: string,
+    fileName: string,
+    onProgress?: (progress: number) => void
+  ): Promise<string> {
+    fs.mkdirSync(destDir, { recursive: true });
+    const destPath = path.join(destDir, `${fileName}.jar`);
+    console.log(`[ModrinthService] ${fileName} -> ${mod.filename} (${mod.versionNumber})`);
 
-    // Integrity is checked against the SHA-1 Modrinth publishes for this exact
-    // file, so a truncated transfer is caught and the partial file discarded.
     try {
-      await downloadFile(targetFile.url, destPath, {
-        sha1: targetFile.hashes?.sha1,
-        onProgress,
-      });
+      await downloadFile(mod.url, destPath, { sha1: mod.sha1, onProgress });
     } catch (err: any) {
-      throw new Error(`Downloading ${targetFile.filename} failed: ${err.message}`);
+      throw new Error(`Downloading ${mod.filename} failed: ${err.message}`);
     }
-
     return destPath;
   }
 
