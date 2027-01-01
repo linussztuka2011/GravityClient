@@ -6,6 +6,9 @@
   "client": [
     "CameraZoomMixin",
     "KeyClickMixin",
+    "ChatMixin",
+    "TabListMixin",
+    "ShulkerTooltipMixin",
     "BlockOutlineMixin",
     "ScreenEffectMixin",
     "HandsMixin",

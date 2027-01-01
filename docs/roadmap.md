@@ -49,7 +49,7 @@ Strengthen connection between the desktop launcher and the in-game Client-Core m
   - The launcher downloads the Java version each Minecraft release asks for from Mojang, and installs the libraries pack mods depend on.
   - BetterF3 has no 26.4.1 build yet, so it is skipped until one is published.
 - [ ] **Remaining HUD Modules**:
-  - Implemented in `client-core`: FPS Counter, CPS Counter, Ping Display, Direction HUD, Armor Status, Keystrokes, ToggleSprint/Sneak, Zoom, Potion Effects, Hitbox Display, Fullbright, Chat Filters, Clock, Memory Usage and more displays, gated on the launcher's `enabledMods` list.
+  - Implemented in `client-core`: FPS Counter, CPS Counter, Ping Display, Direction HUD, Armor Status, Keystrokes, ToggleSprint/Sneak, Zoom, the other HUD, visual, chat and utility features in the click GUI, gated on the launcher's `enabledMods` list.
   - Still launcher-only toggles: Item Physics, Item Filters, and the Hypixel/Skyblock add-ons.
 - [ ] **Cross-Process Local API Sync**:
   - Establish a secure local WebSocket server or IPC socket within the launcher.

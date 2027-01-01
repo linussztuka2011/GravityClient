@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,6 +41,8 @@ public final class Displays {
                 Combat.recentReach() >= 0
                     ? List.of(String.format(Locale.ROOT, "Reach: %.2f", Combat.recentReach()))
                     : List.of()),
+            new TextHudModule("Durability Warning", HudAnchor.TOP_LEFT, "Elytra is about to break",
+                Displays::wornOut),
             new TextHudModule("Pack Display", HudAnchor.BOTTOM_RIGHT, "My Resource Pack", Displays::packs));
     }
 
@@ -81,6 +84,19 @@ public final class Displays {
             }
             if (count > 0) {
                 lines.add(new ItemStack(item).getHoverName().getString() + ": " + count);
+            }
+        }
+        return lines;
+    }
+
+    /** Armour and held items with less than a tenth of their durability left. */
+    private static List<String> wornOut(Minecraft client) {
+        List<String> lines = new ArrayList<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = client.player.getItemBySlot(slot);
+            if (stack.isDamageableItem()
+                    && stack.getMaxDamage() - stack.getDamageValue() <= stack.getMaxDamage() / 10) {
+                lines.add(stack.getHoverName().getString() + " is about to break");
             }
         }
         return lines;

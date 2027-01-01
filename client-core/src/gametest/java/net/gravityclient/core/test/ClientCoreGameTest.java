@@ -11,6 +11,7 @@ import net.gravityclient.core.feature.ToggleSprint;
 import net.gravityclient.core.feature.Zoom;
 import net.gravityclient.core.feature.Combat;
 import net.gravityclient.core.feature.Freelook;
+import net.gravityclient.core.feature.ShulkerPreview;
 import net.gravityclient.core.gui.ChatFilterScreen;
 import net.gravityclient.core.menu.Feature;
 import net.gravityclient.core.menu.Features;
@@ -18,7 +19,9 @@ import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.gui.ModuleOptionsScreen;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -125,6 +128,41 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ -25 35");
             context.waitTicks(40);
             context.takeScreenshot("visuals");
+
+            // Repeats collapse, the own name is hidden and lines carry a time.
+            String own = context.computeOnClient(client -> client.getUser().getName());
+            context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
+            for (int i = 0; i < 3; i++) {
+                world.getServer().runCommand("tellraw @a \"echo " + own + "\"");
+            }
+            context.waitTicks(10);
+            context.takeScreenshot("chat");
+
+            world.getServer().runCommand("tellraw @a \"Winner: somebody\"");
+            context.waitTicks(20);
+            check(shown.stream().anyMatch(line -> line.contains("Winner:")), "no game over line");
+
+            // A shulker box shows its contents, and worn gear is reported.
+            world.getServer().runCommand("item replace entity @p weapon.mainhand with shulker_box"
+                + "[container=[{slot:0,item:{id:\"minecraft:diamond\",count:5}}]]");
+            context.waitTicks(5);
+            check(context.computeOnClient(client ->
+                client.player.getMainHandItem().getTooltipImage().orElse(null) instanceof ShulkerPreview.Contents),
+                "no shulker preview");
+            context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+            context.waitTicks(3);
+            // Hover the first hotbar slot, where the held box is.
+            int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+            int width = context.computeOnClient(client -> client.getWindow().getGuiScaledWidth());
+            int height = context.computeOnClient(client -> client.getWindow().getGuiScaledHeight());
+            context.getInput().setCursorPos((width / 2.0 - 88 + 16) * scale, (height / 2.0 - 83 + 150) * scale);
+            context.waitTicks(3);
+            context.takeScreenshot("shulker");
+            context.setScreen(() -> null);
+            world.getServer().runCommand("item replace entity @p weapon.mainhand with diamond_pickaxe[damage=1550]");
+            context.waitTicks(5);
+            check(context.computeOnClient(client -> ClientCoreMod.hudLayout().boxes().containsKey("Durability Warning")),
+                "no durability warning");
 
             // Zoom narrows the view only while the key is held.
             float normal = context.computeOnClient(client -> client.gameRenderer.mainCamera().getFov());

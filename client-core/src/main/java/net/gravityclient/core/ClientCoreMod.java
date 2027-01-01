@@ -19,7 +19,9 @@ import net.gravityclient.core.feature.ChatFilter;
 import net.gravityclient.core.feature.Combat;
 import net.gravityclient.core.hud.Displays;
 import net.gravityclient.core.feature.DebugOverlays;
+import net.gravityclient.core.feature.ChatTweaks;
 import net.gravityclient.core.feature.Freelook;
+import net.gravityclient.core.feature.ShulkerPreview;
 import net.gravityclient.core.feature.HudTweaks;
 import net.gravityclient.core.hud.ClockHudModule;
 import net.gravityclient.core.hud.MemoryHudModule;
@@ -91,6 +93,8 @@ public class ClientCoreMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(DebugOverlays::tick);
         Freelook.register(category);
         HudTweaks.register();
+        ChatTweaks.register();
+        ShulkerPreview.register();
 
         // Listen for keys pressed to open in-game Client Settings screen
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -80,6 +80,19 @@ public final class Features {
                 client.gui.setScreen(new ChatFilterScreen(client.gui.screen()));
             })));
 
+        add("Chat Timestamps", "Timestamps", CHAT, Items.CLOCK, "The time in front of each line", none());
+        add("Compact Chat", "Compact Chat", CHAT, Items.PISTON, "Repeated lines become one with a count", none());
+        add("Longer Chat", "Longer Chat", CHAT, Items.BOOK, "Keep 1000 lines of history", none());
+        add("Auto GG", "Auto GG", CHAT, Items.CAKE, "Says gg when a game ends", config -> List.of(
+            choice(config, "Auto GG/message", "Message", "gg", "GG", "gg wp", "Good game!")));
+        add("Nick Hider", "Nick Hider", CHAT, Items.LEATHER_HELMET, "Hides your name in chat and tab", config -> List.of(
+            choice(config, "Nick Hider/alias", "Show as", "You", "Player", "Hidden")));
+
+        add("Tab Ping", "Tab Ping", UTILITY, Items.REDSTONE_TORCH, "Ping numbers in the player list", none());
+        add("Shulker Preview", "Shulkers", UTILITY, Items.SHULKER_BOX, "See inside shulker boxes", none());
+        add("Durability Warning", "Durability", UTILITY, Items.ANVIL, "Warns before gear breaks",
+            text("Durability Warning"));
+
         add("ToggleSprint/Sneak", "ToggleSprint", UTILITY, Items.FEATHER, "Press once to keep sprinting",
             config -> {
                 List<Option> options = new ArrayList<>();

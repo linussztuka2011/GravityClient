@@ -59,6 +59,14 @@ export const AVAILABLE_MODS: ModDef[] = [
   { id: 'hide_boss_bar', name: 'Hide Boss Bar', liveInGame: true },
   { id: 'hide_effect_icons', name: 'Hide Effect Icons', liveInGame: true },
   { id: 'freelook', name: 'Freelook', liveInGame: true },
+  { id: 'chat_timestamps', name: 'Chat Timestamps', liveInGame: true },
+  { id: 'compact_chat', name: 'Compact Chat', liveInGame: true },
+  { id: 'longer_chat', name: 'Longer Chat', liveInGame: true },
+  { id: 'auto_gg', name: 'Auto GG', liveInGame: true },
+  { id: 'nick_hider', name: 'Nick Hider', liveInGame: true },
+  { id: 'tab_ping', name: 'Tab Ping', liveInGame: true },
+  { id: 'shulker_preview', name: 'Shulker Preview', liveInGame: true },
+  { id: 'durability_warning', name: 'Durability Warning', liveInGame: true },
   { id: 'item_filters', name: 'Item Filters' },
 ];
 
