@@ -86,6 +86,8 @@ public final class Features {
             number(config, "Hit Color/strength", "Strength", 10, 90, 10, 40, "%")));
         add("Particles", "Particles", VISUAL, Items.BLAZE_POWDER, "Fewer particles", config -> List.of(
             number(config, "Particles/amount", "Amount", 0, 100, 10, 30, "%")));
+        add("Cape", "Cape", VISUAL, Items.ELYTRA, "A GravityClient cape only you see", none());
+        add("Old Animations", "1.7 Swing", VISUAL, Items.GOLDEN_APPLE, "Swing while eating, as in 1.7", none());
         add("TNT Timer", "TNT Timer", VISUAL, Items.TNT, "Seconds left on lit TNT", none());
         add("Own Nametag", "Own Nametag", VISUAL, Items.ARMOR_STAND, "Your name in third person", none());
 

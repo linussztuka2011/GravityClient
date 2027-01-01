@@ -78,6 +78,8 @@ export const AVAILABLE_MODS: ModDef[] = [
   { id: 'stopwatch', name: 'Stopwatch', liveInGame: true },
   { id: 'death_location', name: 'Death Location', liveInGame: true },
   { id: 'chat_macros', name: 'Chat Macros', liveInGame: true },
+  { id: 'cape', name: 'Cape', liveInGame: true },
+  { id: 'old_animations', name: 'Old Animations', liveInGame: true },
   { id: 'item_filters', name: 'Item Filters', liveInGame: true },
 ];
 

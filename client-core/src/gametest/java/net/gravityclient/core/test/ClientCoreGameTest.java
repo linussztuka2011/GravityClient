@@ -205,6 +205,23 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             set(context, "Hit Color", false);
             world.getServer().runCommand("kill @e[type=tnt]");
 
+            // The cape from behind, and a swinging hand while eating.
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            context.waitTicks(10);
+            context.takeScreenshot("cape");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+            world.getServer().runCommand("item replace entity @p weapon.mainhand with golden_apple");
+            world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 180 0");
+            context.waitTicks(10);
+            context.getInput().holdKey(options -> options.keyUse);
+            context.getInput().holdKey(options -> options.keyAttack);
+            context.waitTicks(8);
+            check(context.computeOnClient(client -> client.player.isUsingItem()), "not eating");
+            context.takeScreenshot("eating");
+            context.getInput().releaseKey(options -> options.keyUse);
+            context.getInput().releaseKey(options -> options.keyAttack);
+            context.waitTicks(3);
+
             // Motion blur leaves a trail: the view is still changing just after a turn.
             set(context, "Motion Blur", true);
             context.runOnClient(client -> ClientCoreMod.getConfig().moduleOptions.set("Motion Blur/strength", "High"));
