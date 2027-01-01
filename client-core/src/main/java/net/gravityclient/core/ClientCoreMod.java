@@ -15,7 +15,10 @@ import net.gravityclient.core.config.ClientCoreConfig;
 import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.feature.ToggleSprint;
+import net.gravityclient.core.feature.ChatFilter;
 import net.gravityclient.core.feature.Hitboxes;
+import net.gravityclient.core.hud.ClockHudModule;
+import net.gravityclient.core.hud.MemoryHudModule;
 import net.gravityclient.core.feature.Zoom;
 import net.gravityclient.core.hud.PotionHudModule;
 import net.gravityclient.core.hud.CpsHudModule;
@@ -44,7 +47,9 @@ public class ClientCoreMod implements ClientModInitializer {
         new ArmorStatusHudModule(),
         new CpsHudModule(),
         new ToggleSprintHudModule(),
-        new PotionHudModule()
+        new PotionHudModule(),
+        new ClockHudModule(),
+        new MemoryHudModule()
     );
 
     private static final HudLayout HUD_LAYOUT = new HudLayout();
@@ -68,6 +73,7 @@ public class ClientCoreMod implements ClientModInitializer {
 
         KeyMapping.Category category = settingsKey.getCategory();
         Zoom.register(category);
+        ChatFilter.register();
         ClientTickEvents.START_CLIENT_TICK.register(ToggleSprint::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Hitboxes::tick);
 

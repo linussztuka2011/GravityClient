@@ -28,12 +28,15 @@ export const AVAILABLE_MODS: ModDef[] = [
   { id: 'armor_status', name: 'Armor Status', liveInGame: true },
   { id: 'hitbox_display', name: 'Hitbox Display', liveInGame: true },
   { id: 'item_physics', name: 'Item Physics' },
-  { id: 'chat_filters', name: 'Chat Filters' },
+  { id: 'chat_filters', name: 'Chat Filters', liveInGame: true },
   { id: 'skyblock_addons', name: 'Skyblock Addons' },
   { id: 'hypixel_mods', name: 'Hypixel Mods' },
   { id: 'keystrokes', name: 'Keystrokes', liveInGame: true },
   { id: 'zoom', name: 'Zoom', liveInGame: true },
   { id: 'cps_counter', name: 'CPS Counter', liveInGame: true },
+  { id: 'fullbright', name: 'Fullbright', liveInGame: true },
+  { id: 'clock', name: 'Clock', liveInGame: true },
+  { id: 'memory_usage', name: 'Memory Usage', liveInGame: true },
   { id: 'item_filters', name: 'Item Filters' },
 ];
 

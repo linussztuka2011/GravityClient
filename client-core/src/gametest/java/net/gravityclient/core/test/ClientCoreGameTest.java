@@ -1,12 +1,14 @@
 package net.gravityclient.core.test;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.gravityclient.core.ClientCoreMod;
 import net.gravityclient.core.feature.ClickCounter;
 import net.gravityclient.core.feature.ToggleSprint;
 import net.gravityclient.core.feature.Zoom;
+import net.gravityclient.core.gui.ChatFilterScreen;
 import net.gravityclient.core.gui.FpsOptionsScreen;
 import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
@@ -14,7 +16,12 @@ import net.gravityclient.core.gui.ModuleOptionsScreen;
 
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Drives the client in a real world and checks each feature does something. */
 public class ClientCoreGameTest implements FabricClientGameTest {
@@ -23,7 +30,8 @@ public class ClientCoreGameTest implements FabricClientGameTest {
         context.runOnClient(client -> {
             var config = ClientCoreMod.getConfig();
             for (String name : List.of("FPS Counter", "CPS Counter", "Ping Display", "Direction HUD",
-                    "Keystrokes", "Armor Status", "ToggleSprint/Sneak", "Zoom", "Potion Effects", "Hitbox Display")) {
+                    "Keystrokes", "Armor Status", "ToggleSprint/Sneak", "Zoom", "Potion Effects", "Hitbox Display",
+                    "Chat Filters", "Clock", "Memory Usage")) {
                 config.setModEnabled(name, true);
             }
         });
@@ -41,6 +49,28 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             context.runOnClient(client -> ClientCoreMod.getConfig().setModEnabled("Hitbox Display", false));
             context.waitTicks(3);
             check(!hitboxes(context), "hitboxes not switched off");
+
+            // Filtered words never reach the chat; other lines still do.
+            List<String> shown = new CopyOnWriteArrayList<>();
+            context.runOnClient(client -> {
+                ClientReceiveMessageEvents.GAME.register((message, overlay) -> shown.add(message.getString()));
+                ClientCoreMod.getConfig().moduleOptions.chatFilters.add("Spam");
+            });
+            world.getServer().runCommand("tellraw @a \"buy my spam now\"");
+            world.getServer().runCommand("tellraw @a \"hello there\"");
+            context.waitTicks(10);
+            check(shown.contains("hello there"), "normal chat line missing: " + shown);
+            check(!shown.contains("buy my spam now"), "filtered chat line shown");
+
+            // At night the ground is dark without Fullbright and bright with it.
+            world.getServer().runCommand("time set midnight");
+            context.waitTicks(40);
+            double dark = brightness(context.takeScreenshot("night"));
+            context.runOnClient(client -> ClientCoreMod.getConfig().setModEnabled("Fullbright", true));
+            context.waitTicks(10);
+            double lit = brightness(context.takeScreenshot("fullbright"));
+            context.runOnClient(client -> ClientCoreMod.getConfig().setModEnabled("Fullbright", false));
+            check(lit > dark * 1.5, "fullbright did not brighten the view: " + dark + " -> " + lit);
 
             // Zoom narrows the view only while the key is held.
             float normal = context.computeOnClient(client -> client.gameRenderer.mainCamera().getFov());
@@ -71,11 +101,14 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             check(context.computeOnClient(client -> client.gui.screen() instanceof ModMenuScreen),
                 "Right Shift did not open the menu");
             // The options screens must at least draw without crashing.
-            for (String feature : List.of("ToggleSprint/Sneak", "Zoom", "Potion Effects")) {
+            for (String feature : List.of("ToggleSprint/Sneak", "Zoom", "Potion Effects", "Clock")) {
                 context.setScreen(() -> new ModuleOptionsScreen(null, feature));
                 context.waitTicks(2);
                 context.takeScreenshot("options-" + feature.substring(0, 4).toLowerCase());
             }
+            context.setScreen(() -> new ChatFilterScreen(null));
+            context.waitTicks(2);
+            context.takeScreenshot("options-chat");
             context.setScreen(() -> new FpsOptionsScreen(null));
             context.waitTicks(2);
             context.setScreen(() -> new HudEditorScreen(null));
@@ -88,6 +121,25 @@ public class ClientCoreGameTest implements FabricClientGameTest {
     private static boolean hitboxes(ClientGameTestContext context) {
         return context.computeOnClient(client ->
             client.debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES));
+    }
+
+    /** Average brightness of the lower middle of a screenshot, where the ground is. */
+    private static double brightness(Path screenshot) {
+        try {
+            BufferedImage image = ImageIO.read(screenshot.toFile());
+            long total = 0;
+            int samples = 0;
+            for (int x = image.getWidth() / 3; x < image.getWidth() * 2 / 3; x += 4) {
+                for (int y = image.getHeight() * 6 / 10; y < image.getHeight() * 7 / 10; y += 4) {
+                    int rgb = image.getRGB(x, y);
+                    total += ((rgb >> 16) & 0xFF) + ((rgb >> 8) & 0xFF) + (rgb & 0xFF);
+                    samples++;
+                }
+            }
+            return total / (3.0 * samples);
+        } catch (IOException e) {
+            throw new AssertionError("could not read " + screenshot, e);
+        }
     }
 
     private static void check(boolean passed, String message) {

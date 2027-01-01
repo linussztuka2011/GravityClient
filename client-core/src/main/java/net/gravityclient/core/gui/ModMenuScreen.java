@@ -33,7 +33,11 @@ public class ModMenuScreen extends Screen {
         new Feature("ToggleSprint/Sneak", "ToggleSprint", Items.FEATHER, "Press once to keep sprinting", true),
         new Feature("Zoom", "Zoom", Items.SPYGLASS, "Hold C to zoom in", true),
         new Feature("Potion Effects", "Potion Effects", Items.POTION, "Active effects and time left", true),
-        new Feature("Hitbox Display", "Hitboxes", Items.ARMOR_STAND, "Outlines around entities", false)
+        new Feature("Hitbox Display", "Hitboxes", Items.ARMOR_STAND, "Outlines around entities", false),
+        new Feature("Fullbright", "Fullbright", Items.TORCH, "See in the dark", false),
+        new Feature("Chat Filters", "Chat Filters", Items.PAPER, "Hide lines with chosen words", true),
+        new Feature("Clock", "Clock", Items.DAYLIGHT_DETECTOR, "The time of day where you are", true),
+        new Feature("Memory Usage", "Memory", Items.REDSTONE, "How full the game's memory is", true)
     );
 
     /** Zoomify, from the mod pack, owns zooming when it is installed. */
@@ -254,7 +258,9 @@ public class ModMenuScreen extends Screen {
             if (feature.hasOptions() && Ui.inside(px, py, x + 4, y + 40, cardWidth() - 8, 12)) {
                 minecraft.gui.setScreen(feature.name().equals("FPS Counter")
                     ? new FpsOptionsScreen(this)
-                    : new ModuleOptionsScreen(this, feature.name()));
+                    : feature.name().equals("Chat Filters")
+                        ? new ChatFilterScreen(this)
+                        : new ModuleOptionsScreen(this, feature.name()));
             } else {
                 config.setModEnabled(feature.name(), !config.isModEnabled(feature.name()));
                 config.saveFromGame();

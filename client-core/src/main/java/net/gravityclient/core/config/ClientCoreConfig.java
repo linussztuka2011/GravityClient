@@ -57,6 +57,8 @@ public class ClientCoreConfig {
         public int zoomFactor = 4;
         /** Text colour and backing of the other text HUD modules, by module name. */
         public Map<String, TextStyle> styles = new LinkedHashMap<>();
+        /** Chat lines containing any of these are hidden. */
+        public List<String> chatFilters = new ArrayList<>();
         /** Set while the client has switched Minecraft's hitboxes on, so it can switch them off. */
         public boolean hitboxesShown = false;
 
@@ -133,6 +135,10 @@ public class ClientCoreConfig {
         if (moduleOptions.styles == null) {
             moduleOptions.styles = new LinkedHashMap<>();
         }
+        if (moduleOptions.chatFilters == null) {
+            moduleOptions.chatFilters = new ArrayList<>();
+        }
+        moduleOptions.chatFilters.removeIf(word -> word == null || word.isBlank());
         moduleOptions.styles.values().removeIf(style -> style == null);
         moduleOptions.zoomFactor = Math.max(2, Math.min(10, moduleOptions.zoomFactor));
         if (enabledMods == null) {
