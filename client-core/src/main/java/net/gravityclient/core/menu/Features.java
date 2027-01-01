@@ -51,6 +51,29 @@ public final class Features {
         add("Fullbright", "Fullbright", VISUAL, Items.TORCH, "See in the dark", none());
         add("Hitbox Display", "Hitboxes", VISUAL, Items.ARMOR_STAND, "Outlines around entities", none());
 
+        add("Item Physics", "Item Physics", VISUAL, Items.APPLE, "Dropped items lie flat", none());
+        add("Crosshair", "Crosshair", VISUAL, Items.TARGET, "Your own crosshair", config -> List.of(
+            choice(config, "Crosshair/style", "Style", "Cross", "Dot", "Cross + Dot", "Square"),
+            colour(config, "Crosshair/colour", "Colour", "#66FCF1"),
+            number(config, "Crosshair/size", "Size", 1, 10, 1, 4, ""),
+            number(config, "Crosshair/gap", "Gap", 0, 6, 1, 2, "")));
+        add("Block Outline", "Block Outline", VISUAL, Items.GLASS, "Colour of the box around blocks", config -> List.of(
+            colour(config, "Block Outline/colour", "Colour", "#66FCF1"),
+            number(config, "Block Outline/width", "Width", 1, 8, 1, 3, "")));
+        add("Time Changer", "Time", VISUAL, Items.NETHER_STAR, "The time of day you see", config -> List.of(
+            number(config, "Time Changer/hour", "Hour", 0, 23, 1, 12, ":00")));
+        add("Weather Changer", "Weather", VISUAL, Items.WATER_BUCKET, "The weather you see", config -> List.of(
+            choice(config, "Weather Changer/weather", "Weather", "Clear", "Rain", "Thunder")));
+        add("Low Fire", "Low Fire", VISUAL, Items.FLINT_AND_STEEL, "Less fire in your view", none());
+        add("Low Shield", "Low Shield", VISUAL, Items.SHIELD, "Less shield in your view", none());
+        add("No Hurt Cam", "No Hurt Cam", VISUAL, Items.POPPY, "No screen shake when hit", none());
+        add("Chunk Borders", "Chunk Borders", VISUAL, Items.MAP, "Lines along chunk edges", none());
+        add("Hide Scoreboard", "Scoreboard", VISUAL, Items.NAME_TAG, "Hide the sidebar", none());
+        add("Hide Boss Bar", "Boss Bar", VISUAL, Items.DRAGON_HEAD, "Hide boss health bars", none());
+        add("Hide Effect Icons", "Effect Icons", VISUAL, Items.GLASS_BOTTLE, "Hide the icons at the top right", none());
+        add("Freelook", "Freelook", UTILITY, Items.ENDER_EYE,
+            "Hold Left Alt to look around. Some servers ban this", none());
+
         add("Chat Filters", "Chat Filters", CHAT, Items.PAPER, "Hide lines with chosen words", config -> List.of(
             new Option.Action("Hidden words", "Edit", () -> {
                 Minecraft client = Minecraft.getInstance();
@@ -98,6 +121,22 @@ public final class Features {
                 new Option.Slider("Size", 50, 200, 10, () -> style.scale, value -> style.scale = value,
                     value -> value + "%"));
         };
+    }
+
+    private static Option choice(ClientCoreConfig config, String key, String label, String... choices) {
+        return new Option.Choice(label, List.of(choices), () -> config.moduleOptions.text(key, choices[0]),
+            value -> config.moduleOptions.set(key, value));
+    }
+
+    private static Option colour(ClientCoreConfig config, String key, String label, String fallback) {
+        return new Option.Colour(label, () -> config.moduleOptions.text(key, fallback),
+            value -> config.moduleOptions.set(key, value));
+    }
+
+    private static Option number(ClientCoreConfig config, String key, String label,
+                                 int min, int max, int step, int fallback, String suffix) {
+        return new Option.Slider(label, min, max, step, () -> config.moduleOptions.number(key, fallback),
+            value -> config.moduleOptions.set(key, value), value -> value + suffix);
     }
 
     private static List<Option> fpsOptions(ClientCoreConfig config) {

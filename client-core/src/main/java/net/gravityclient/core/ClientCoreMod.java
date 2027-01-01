@@ -18,7 +18,9 @@ import net.gravityclient.core.feature.ToggleSprint;
 import net.gravityclient.core.feature.ChatFilter;
 import net.gravityclient.core.feature.Combat;
 import net.gravityclient.core.hud.Displays;
-import net.gravityclient.core.feature.Hitboxes;
+import net.gravityclient.core.feature.DebugOverlays;
+import net.gravityclient.core.feature.Freelook;
+import net.gravityclient.core.feature.HudTweaks;
 import net.gravityclient.core.hud.ClockHudModule;
 import net.gravityclient.core.hud.MemoryHudModule;
 import net.gravityclient.core.feature.Zoom;
@@ -86,7 +88,9 @@ public class ClientCoreMod implements ClientModInitializer {
         Combat.register();
         ClientTickEvents.END_CLIENT_TICK.register(Combat::tick);
         ClientTickEvents.START_CLIENT_TICK.register(ToggleSprint::tick);
-        ClientTickEvents.END_CLIENT_TICK.register(Hitboxes::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(DebugOverlays::tick);
+        Freelook.register(category);
+        HudTweaks.register();
 
         // Listen for keys pressed to open in-game Client Settings screen
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -128,7 +132,8 @@ public class ClientCoreMod implements ClientModInitializer {
         // Corner offsets are per-frame, so stacked modules do not drift.
         // Keep the default corners clear of Xaero's minimap and the effect icons.
         boolean minimap = FabricLoader.getInstance().isModLoaded("xaerominimap");
-        boolean effects = client.player != null && !client.player.getActiveEffects().isEmpty();
+        boolean effects = client.player != null && !client.player.getActiveEffects().isEmpty()
+            && !enabled("Hide Effect Icons");
         HUD_LAYOUT.reset(current, editing, minimap ? 72 : 0, effects ? 52 : 0);
         for (HudModule module : HUD_MODULES) {
             if (!current.isModEnabled(module.moduleName())) {
@@ -167,6 +172,11 @@ public class ClientCoreMod implements ClientModInitializer {
 
     public static KeyMapping settingsKey() {
         return settingsKey;
+    }
+
+    /** True if the named feature is switched on. */
+    public static boolean enabled(String feature) {
+        return config != null && config.isModEnabled(feature);
     }
 
     public static ClientCoreConfig getConfig() {

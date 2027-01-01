@@ -61,6 +61,27 @@ public class ClientCoreConfig {
         public List<String> chatFilters = new ArrayList<>();
         /** Keys that switch a feature on and off, by feature name. */
         public Map<String, Integer> keybinds = new LinkedHashMap<>();
+        /** Other feature settings, keyed "Feature/setting". */
+        public Map<String, String> values = new LinkedHashMap<>();
+
+        public String text(String key, String fallback) {
+            return values.getOrDefault(key, fallback);
+        }
+
+        public int number(String key, int fallback) {
+            try {
+                return Integer.parseInt(values.getOrDefault(key, ""));
+            } catch (NumberFormatException e) {
+                return fallback;
+            }
+        }
+
+        public void set(String key, Object value) {
+            values.put(key, String.valueOf(value));
+        }
+
+        /** Set while the client has switched Minecraft's chunk borders on. */
+        public boolean chunkBordersShown = false;
         /** Set while the client has switched Minecraft's hitboxes on, so it can switch them off. */
         public boolean hitboxesShown = false;
 
@@ -149,6 +170,10 @@ public class ClientCoreConfig {
             moduleOptions.keybinds = new LinkedHashMap<>();
         }
         moduleOptions.keybinds.values().removeIf(code -> code == null);
+        if (moduleOptions.values == null) {
+            moduleOptions.values = new LinkedHashMap<>();
+        }
+        moduleOptions.values.values().removeIf(value -> value == null);
         moduleOptions.zoomFactor = Math.max(2, Math.min(10, moduleOptions.zoomFactor));
         if (enabledMods == null) {
             enabledMods = new ArrayList<>();

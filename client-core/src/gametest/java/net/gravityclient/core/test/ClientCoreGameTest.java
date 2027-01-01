@@ -10,6 +10,7 @@ import net.gravityclient.core.feature.ClickCounter;
 import net.gravityclient.core.feature.ToggleSprint;
 import net.gravityclient.core.feature.Zoom;
 import net.gravityclient.core.feature.Combat;
+import net.gravityclient.core.feature.Freelook;
 import net.gravityclient.core.gui.ChatFilterScreen;
 import net.gravityclient.core.menu.Feature;
 import net.gravityclient.core.menu.Features;
@@ -33,8 +34,9 @@ public class ClientCoreGameTest implements FabricClientGameTest {
         context.runOnClient(client -> {
             var config = ClientCoreMod.getConfig();
                 for (Feature feature : Features.all()) {
-                    // Fullbright is checked on its own further down.
-                    config.setModEnabled(feature.name(), !feature.name().equals("Fullbright"));
+                    // These change how the world looks and are checked on their own further down.
+                    config.setModEnabled(feature.name(), !List.of(
+                        "Fullbright", "Time Changer", "Weather Changer", "Chunk Borders").contains(feature.name()));
                 }
         });
 
@@ -73,6 +75,56 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             double lit = brightness(context.takeScreenshot("fullbright"));
             context.runOnClient(client -> ClientCoreMod.getConfig().setModEnabled("Fullbright", false));
             check(lit > dark * 1.5, "fullbright did not brighten the view: " + dark + " -> " + lit);
+
+            // Time and weather change only what the client sees.
+            set(context, "Time Changer", true);
+            context.waitTicks(40);
+            double noon = brightness(context.takeScreenshot("noon"));
+            set(context, "Time Changer", false);
+            check(noon > dark * 1.5, "time changer did not brighten midnight: " + dark + " -> " + noon);
+
+            set(context, "Weather Changer", true);
+            context.runOnClient(client ->
+                ClientCoreMod.getConfig().moduleOptions.set("Weather Changer/weather", "Rain"));
+            context.waitTicks(3);
+            check(context.computeOnClient(client -> client.level.getRainLevel(1f)) == 1f, "no rain");
+            set(context, "Weather Changer", false);
+            check(context.computeOnClient(client -> client.level.getRainLevel(1f)) == 0f, "rain stayed");
+
+            set(context, "Chunk Borders", true);
+            context.waitTicks(3);
+            check(context.computeOnClient(client ->
+                client.debugEntries.isCurrentlyEnabled(DebugScreenEntries.CHUNK_BORDERS)), "no chunk borders");
+            set(context, "Chunk Borders", false);
+            context.waitTicks(3);
+
+            // Freelook turns the camera, not the player.
+            float yawBefore = context.computeOnClient(client -> client.player.getYRot());
+            context.getInput().holdKey(Freelook.key());
+            context.waitTicks(3);
+            context.runOnClient(client -> client.player.turn(600, 0));
+            context.waitTicks(3);
+            float cameraYaw = context.computeOnClient(client -> client.gameRenderer.mainCamera().yRot());
+            check(context.computeOnClient(client -> client.player.getYRot()) == yawBefore, "freelook turned the player");
+            check(Math.abs(cameraYaw - yawBefore) > 45, "freelook did not turn the camera: " + cameraYaw);
+            context.takeScreenshot("freelook");
+            context.getInput().releaseKey(Freelook.key());
+            context.waitTicks(3);
+            check(context.computeOnClient(client -> client.options.getCameraType().isFirstPerson()),
+                "freelook did not return to first person");
+
+            // Something to look at for the outline, dropped items, fire and shield.
+            world.getServer().runCommand("time set noon");
+            world.getServer().runCommand("kill @e[type=pig]");
+            world.getServer().runCommand("execute at @p run setblock ~1 ~ ~2 stone");
+            world.getServer().runCommand(
+                "execute at @p run summon item ~-1 ~ ~2 {Item:{id:\"minecraft:diamond_sword\",count:1}}");
+            world.getServer().runCommand(
+                "execute at @p run summon item ~ ~ ~2 {Item:{id:\"minecraft:cobblestone\",count:20}}");
+            world.getServer().runCommand("item replace entity @p weapon.offhand with shield");
+            world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ -25 35");
+            context.waitTicks(40);
+            context.takeScreenshot("visuals");
 
             // Zoom narrows the view only while the key is held.
             float normal = context.computeOnClient(client -> client.gameRenderer.mainCamera().getFov());
@@ -142,6 +194,10 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             context.takeScreenshot("hud-editor");
             context.setScreen(() -> null);
         }
+    }
+
+    private static void set(ClientGameTestContext context, String feature, boolean on) {
+        context.runOnClient(client -> ClientCoreMod.getConfig().setModEnabled(feature, on));
     }
 
     private static boolean hitboxes(ClientGameTestContext context) {
