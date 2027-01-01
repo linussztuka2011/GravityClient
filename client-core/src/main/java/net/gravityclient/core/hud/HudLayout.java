@@ -22,7 +22,14 @@ public class HudLayout {
         }
     }
 
-    private final Map<HudAnchor, Integer> used = new EnumMap<>(HudAnchor.class);
+    /** How full a corner's current column is, and how far earlier columns reach. */
+    private static final class Stack {
+        int height;
+        int width;
+        int shift;
+    }
+
+    private final Map<HudAnchor, Stack> stacks = new EnumMap<>(HudAnchor.class);
     private final Map<String, Box> boxes = new LinkedHashMap<>();
     private ClientCoreConfig config;
     private String module;
@@ -40,7 +47,7 @@ public class HudLayout {
         this.rightInset = rightInset;
         this.config = config;
         this.editing = editing;
-        used.clear();
+        stacks.clear();
         boxes.clear();
     }
 
@@ -67,9 +74,22 @@ public class HudLayout {
             x = Math.round(clamp(custom.x) * Math.max(0, screenWidth - width));
             y = Math.round(clamp(custom.y) * Math.max(0, screenHeight - height));
         } else {
-            int offset = used.getOrDefault(anchor, 0);
-            used.put(anchor, offset + height + GAP);
-            x = anchor.isLeft() ? HudPainter.MARGIN : screenWidth - HudPainter.MARGIN - width;
+            Stack stack = stacks.computeIfAbsent(anchor, key -> new Stack());
+            // A corner may fill just under half the screen before it starts a new column,
+            // so the top and bottom stacks never meet.
+            if (anchor != HudAnchor.TOP_CENTER && stack.height > 0 && stack.height + height > screenHeight * 45 / 100) {
+                stack.shift += stack.width + GAP;
+                stack.height = 0;
+                stack.width = 0;
+            }
+            int offset = stack.height;
+            stack.height += height + GAP;
+            stack.width = Math.max(stack.width, width);
+            x = anchor == HudAnchor.TOP_CENTER
+                ? (screenWidth - width) / 2
+                : anchor.isLeft()
+                    ? HudPainter.MARGIN + stack.shift
+                    : screenWidth - HudPainter.MARGIN - width - stack.shift;
             y = anchor.isTop()
                 ? HudPainter.MARGIN + offset
                 : screenHeight - HudPainter.MARGIN - height - offset;

@@ -15,7 +15,18 @@ import net.gravityclient.core.config.ClientCoreConfig;
 import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.feature.ToggleSprint;
-import net.gravityclient.core.feature.Hitboxes;
+import net.gravityclient.core.feature.ChatFilter;
+import net.gravityclient.core.feature.Combat;
+import net.gravityclient.core.hud.Displays;
+import net.gravityclient.core.feature.DebugOverlays;
+import net.gravityclient.core.feature.ChatTweaks;
+import net.gravityclient.core.feature.DeathLocation;
+import net.gravityclient.core.feature.Freelook;
+import net.gravityclient.core.feature.HitColor;
+import net.gravityclient.core.feature.ShulkerPreview;
+import net.gravityclient.core.feature.HudTweaks;
+import net.gravityclient.core.hud.ClockHudModule;
+import net.gravityclient.core.hud.MemoryHudModule;
 import net.gravityclient.core.feature.Zoom;
 import net.gravityclient.core.hud.PotionHudModule;
 import net.gravityclient.core.hud.CpsHudModule;
@@ -28,6 +39,7 @@ import net.gravityclient.core.hud.HudModule;
 import net.gravityclient.core.hud.KeystrokesHudModule;
 import net.gravityclient.core.hud.PingHudModule;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ClientCoreMod implements ClientModInitializer {
@@ -36,7 +48,7 @@ public class ClientCoreMod implements ClientModInitializer {
     private static ClientCoreConfig config;
 
     /** Every overlay the mod can draw; each is gated on the launcher's toggles. */
-    private static final List<HudModule> HUD_MODULES = List.of(
+    private static final List<HudModule> HUD_MODULES = modules(
         new FpsHudRenderer(),
         new PingHudModule(),
         new DirectionHudModule(),
@@ -44,8 +56,16 @@ public class ClientCoreMod implements ClientModInitializer {
         new ArmorStatusHudModule(),
         new CpsHudModule(),
         new ToggleSprintHudModule(),
-        new PotionHudModule()
+        new PotionHudModule(),
+        new ClockHudModule(),
+        new MemoryHudModule()
     );
+
+    private static List<HudModule> modules(HudModule... own) {
+        List<HudModule> all = new ArrayList<>(List.of(own));
+        all.addAll(Displays.all());
+        return all;
+    }
 
     private static final HudLayout HUD_LAYOUT = new HudLayout();
 
@@ -68,8 +88,17 @@ public class ClientCoreMod implements ClientModInitializer {
 
         KeyMapping.Category category = settingsKey.getCategory();
         Zoom.register(category);
+        ChatFilter.register();
+        Combat.register();
+        ClientTickEvents.END_CLIENT_TICK.register(Combat::tick);
         ClientTickEvents.START_CLIENT_TICK.register(ToggleSprint::tick);
-        ClientTickEvents.END_CLIENT_TICK.register(Hitboxes::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(DebugOverlays::tick);
+        Freelook.register(category);
+        HudTweaks.register();
+        ClientTickEvents.END_CLIENT_TICK.register(HitColor::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(DeathLocation::tick);
+        ChatTweaks.register();
+        ShulkerPreview.register();
 
         // Listen for keys pressed to open in-game Client Settings screen
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -111,7 +140,8 @@ public class ClientCoreMod implements ClientModInitializer {
         // Corner offsets are per-frame, so stacked modules do not drift.
         // Keep the default corners clear of Xaero's minimap and the effect icons.
         boolean minimap = FabricLoader.getInstance().isModLoaded("xaerominimap");
-        boolean effects = client.player != null && !client.player.getActiveEffects().isEmpty();
+        boolean effects = client.player != null && !client.player.getActiveEffects().isEmpty()
+            && !enabled("Hide Effect Icons");
         HUD_LAYOUT.reset(current, editing, minimap ? 72 : 0, effects ? 52 : 0);
         for (HudModule module : HUD_MODULES) {
             if (!current.isModEnabled(module.moduleName())) {
@@ -150,6 +180,11 @@ public class ClientCoreMod implements ClientModInitializer {
 
     public static KeyMapping settingsKey() {
         return settingsKey;
+    }
+
+    /** True if the named feature is switched on. */
+    public static boolean enabled(String feature) {
+        return config != null && config.isModEnabled(feature);
     }
 
     public static ClientCoreConfig getConfig() {

@@ -3,13 +3,15 @@ package net.gravityclient.core.gui;
 import net.gravityclient.core.ClientCoreMod;
 import net.gravityclient.core.config.ClientCoreConfig;
 import net.gravityclient.core.feature.Zoom;
+import net.gravityclient.core.menu.Category;
+import net.gravityclient.core.menu.Feature;
+import net.gravityclient.core.menu.Features;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix3x2fStack;
@@ -20,22 +22,6 @@ import java.util.Locale;
 
 /** The click GUI: one card per feature, clicked to switch it on or off. */
 public class ModMenuScreen extends Screen {
-    private record Feature(String name, String label, Item icon, String description, boolean hasOptions) {}
-
-    /** Names must match the launcher's Mod-Menu; only features that work are listed. */
-    private static final List<Feature> FEATURES = List.of(
-        new Feature("FPS Counter", "FPS Counter", Items.CLOCK, "Frame rate and its average", true),
-        new Feature("CPS Counter", "CPS Counter", Items.IRON_SWORD, "Clicks per second", true),
-        new Feature("Ping Display", "Ping Display", Items.ENDER_PEARL, "Your delay to the server", true),
-        new Feature("Direction HUD", "Direction HUD", Items.COMPASS, "Facing and coordinates", true),
-        new Feature("Keystrokes", "Keystrokes", null, "Shows the keys you press", false),
-        new Feature("Armor Status", "Armor Status", Items.DIAMOND_CHESTPLATE, "Armour and tool durability", false),
-        new Feature("ToggleSprint/Sneak", "ToggleSprint", Items.FEATHER, "Press once to keep sprinting", true),
-        new Feature("Zoom", "Zoom", Items.SPYGLASS, "Hold C to zoom in", true),
-        new Feature("Potion Effects", "Potion Effects", Items.POTION, "Active effects and time left", true),
-        new Feature("Hitbox Display", "Hitboxes", Items.ARMOR_STAND, "Outlines around entities", false)
-    );
-
     /** Zoomify, from the mod pack, owns zooming when it is installed. */
     private static boolean providedElsewhere(Feature feature) {
         return feature.name().equals("Zoom") && Zoom.providedByAnotherMod();
@@ -48,6 +34,8 @@ public class ModMenuScreen extends Screen {
     private static final int SPACING = 6;
 
     private final ClientCoreConfig config = ClientCoreMod.getConfig();
+    /** Null shows every category. */
+    private Category category;
     private String query = "";
     private int scroll = 0;
     private int left;
@@ -66,7 +54,7 @@ public class ModMenuScreen extends Screen {
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
-        EditBox search = new EditBox(font, left + panelWidth - 126, top + HEADER_HEIGHT + 3, 120, 16,
+        EditBox search = new EditBox(font, left + panelWidth - 106, top + HEADER_HEIGHT + 3, 100, 16,
             Component.literal("Search"));
         search.setHint(Component.literal("Search..."));
         search.setValue(query);
@@ -85,8 +73,9 @@ public class ModMenuScreen extends Screen {
     private List<Feature> visible() {
         String wanted = query.trim().toLowerCase(Locale.ROOT);
         List<Feature> matches = new ArrayList<>();
-        for (Feature feature : FEATURES) {
-            if (feature.name().toLowerCase(Locale.ROOT).contains(wanted)) {
+        for (Feature feature : Features.all()) {
+            boolean inTab = category == null || feature.category() == category || !wanted.isEmpty();
+            if (inTab && (feature.name() + " " + feature.description()).toLowerCase(Locale.ROOT).contains(wanted)) {
                 matches.add(feature);
             }
         }
@@ -133,9 +122,12 @@ public class ModMenuScreen extends Screen {
         context.text(font, "CLIENT", left + 8 + font.width("GRAVITY "), top + 8, Ui.TEXT);
         Ui.button(context, font, "x", left + panelWidth - 20, top + 4, 16, 16, Ui.BUTTON, Ui.OFF_HOVER);
 
-        long on = FEATURES.stream().filter(feature -> config.isModEnabled(feature.name())).count();
-        context.text(font, on + " of " + FEATURES.size() + " enabled",
-            left + 8, top + HEADER_HEIGHT + 7, Ui.MUTED);
+        for (int i = 0; i <= Category.values().length; i++) {
+            Category tab = tab(i);
+            boolean chosen = tab == category;
+            Ui.button(context, font, tabLabel(i), tabX(i), top + HEADER_HEIGHT + 3, tabWidth(i), 16,
+                chosen ? Ui.TAB : Ui.BUTTON, chosen ? Ui.TAB_HOVER : Ui.BUTTON_HOVER);
+        }
 
         List<Feature> features = visible();
         scroll = Math.min(scroll, maxScroll());
@@ -159,8 +151,29 @@ public class ModMenuScreen extends Screen {
         int footerY = top + panelHeight - FOOTER_HEIGHT + 5;
         Ui.button(context, font, "Edit HUD Layout", left + SPACING, footerY, 110, 16,
             0xFF1C6F8C, 0xFF2489AC);
-        context.text(font, "Right Shift closes",
-            left + panelWidth - 8 - font.width("Right Shift closes"), footerY + 4, Ui.MUTED);
+        long on = Features.all().stream().filter(feature -> config.isModEnabled(feature.name())).count();
+        String summary = on + " of " + Features.all().size() + " enabled";
+        context.text(font, summary, left + panelWidth - 8 - font.width(summary), footerY + 4, Ui.MUTED);
+    }
+
+    private static Category tab(int index) {
+        return index == 0 ? null : Category.values()[index - 1];
+    }
+
+    private static String tabLabel(int index) {
+        return index == 0 ? "All" : tab(index).label;
+    }
+
+    private int tabWidth(int index) {
+        return font.width(tabLabel(index)) + 12;
+    }
+
+    private int tabX(int index) {
+        int x = left + SPACING;
+        for (int i = 0; i < index; i++) {
+            x += tabWidth(i) + 3;
+        }
+        return x;
     }
 
     private void drawCard(GuiGraphicsExtractor context, Feature feature, int x, int y, int w) {
@@ -183,13 +196,11 @@ public class ModMenuScreen extends Screen {
             }
             return;
         }
-        if (feature.hasOptions()) {
-            Ui.button(context, font, "Options", x + 4, y + 40, w - 8, 12, Ui.BUTTON, Ui.BUTTON_HOVER);
-        }
+        Ui.button(context, font, "Options", x + 4, y + 40, w - 8, 12, Ui.BUTTON, Ui.BUTTON_HOVER);
         Ui.button(context, font, enabled ? "ENABLED" : "DISABLED", x + 4, y + 54, w - 8, 13,
             enabled ? Ui.ON : Ui.OFF, enabled ? Ui.ON_HOVER : Ui.OFF_HOVER);
 
-        if (hover && !feature.hasOptions() && context.mouseY() < y + 54) {
+        if (hover && context.mouseY() < y + 40) {
             context.setTooltipForNextFrame(font, Component.literal(feature.description()),
                 context.mouseX(), context.mouseY());
         }
@@ -231,6 +242,14 @@ public class ModMenuScreen extends Screen {
                 minecraft.gui.setScreen(new HudEditorScreen(this));
                 return true;
             }
+            for (int i = 0; i <= Category.values().length; i++) {
+                if (Ui.inside(x, y, tabX(i), top + HEADER_HEIGHT + 3, tabWidth(i), 16)) {
+                    Ui.clickSound();
+                    category = tab(i);
+                    scroll = 0;
+                    return true;
+                }
+            }
             if (hoversGrid(x, y) && clickCard(x, y)) {
                 Ui.clickSound();
                 return true;
@@ -251,10 +270,8 @@ public class ModMenuScreen extends Screen {
             if (providedElsewhere(feature)) {
                 return false;
             }
-            if (feature.hasOptions() && Ui.inside(px, py, x + 4, y + 40, cardWidth() - 8, 12)) {
-                minecraft.gui.setScreen(feature.name().equals("FPS Counter")
-                    ? new FpsOptionsScreen(this)
-                    : new ModuleOptionsScreen(this, feature.name()));
+            if (Ui.inside(px, py, x + 4, y + 40, cardWidth() - 8, 12)) {
+                minecraft.gui.setScreen(new ModuleOptionsScreen(this, feature.name()));
             } else {
                 config.setModEnabled(feature.name(), !config.isModEnabled(feature.name()));
                 config.saveFromGame();

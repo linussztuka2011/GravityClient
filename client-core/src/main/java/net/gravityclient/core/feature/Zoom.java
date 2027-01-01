@@ -10,6 +10,8 @@ import net.minecraft.client.KeyMapping;
 /** Hold a key to narrow the field of view. */
 public final class Zoom {
     private static KeyMapping key;
+    /** Zoom chosen with the wheel during this press, or 0 for the set strength. */
+    private static float scrolled;
 
     private Zoom() {}
 
@@ -29,12 +31,23 @@ public final class Zoom {
         return key;
     }
 
+    /** Changes the zoom with the wheel; true if the scroll was used for that. */
+    public static boolean scroll(double amount) {
+        ClientCoreConfig config = ClientCoreMod.getConfig();
+        if (factor() == 1f || config.moduleOptions.text("Zoom/scroll", "true").equals("false")) {
+            return false;
+        }
+        scrolled = (float) Math.max(2, Math.min(30, factor() * (amount > 0 ? 1.25 : 0.8)));
+        return true;
+    }
+
     /** How much to divide the field of view by right now; 1 when not zooming. */
     public static float factor() {
         ClientCoreConfig config = ClientCoreMod.getConfig();
         if (key == null || !key.isDown() || config == null || !config.isModEnabled("Zoom")) {
+            scrolled = 0;
             return 1f;
         }
-        return config.moduleOptions.zoomFactor;
+        return scrolled > 0 ? scrolled : config.moduleOptions.zoomFactor;
     }
 }

@@ -48,14 +48,14 @@ Strengthen connection between the desktop launcher and the in-game Client-Core m
   - Companion mod ported from Yarn to Mojang's own names (26.x ships unobfuscated) and built with Java 25.
   - The launcher downloads the Java version each Minecraft release asks for from Mojang, and installs the libraries pack mods depend on.
   - BetterF3 has no 26.4.1 build yet, so it is skipped until one is published.
-- [ ] **Remaining HUD Modules**:
-  - Implemented in `client-core`: FPS Counter, CPS Counter, Ping Display, Direction HUD, Armor Status, Keystrokes, ToggleSprint/Sneak, Zoom, Potion Effects and Hitbox Display, gated on the launcher's `enabledMods` list.
-  - Still launcher-only toggles: Item Physics, Chat Filters, Item Filters, and the Hypixel/Skyblock add-ons.
+- [x] **HUD and Client Features**:
+  - Implemented in `client-core`: FPS Counter, CPS Counter, Ping Display, Direction HUD, Armor Status, Keystrokes, ToggleSprint/Sneak, Zoom, and the other HUD, visual, chat and utility features in the click GUI, all gated on the launcher's `enabledMods` list.
+  - Still launcher-only toggles: the Hypixel/Skyblock add-ons.
 - [ ] **Cross-Process Local API Sync**:
   - Establish a secure local WebSocket server or IPC socket within the launcher.
   - Let the client-core Fabric mod connect in-game to read real-time launcher states, active profiles, and preset metadata.
 - [x] **In-Game Mod Menu**:
-  - Right Shift opens a card menu with search, on/off toggles, FPS counter options and a drag-and-drop HUD layout editor.
+  - Right Shift opens a card menu with categories, search, per-feature options and toggle keys, and a drag-and-drop HUD layout editor.
   - Changes made in-game are copied back into the launcher settings.
 - [ ] **Automated Delta Updates**:
   - Implement incremental file syncing for mods and configs to minimize bandwidth.
