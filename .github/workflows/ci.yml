@@ -1,9 +1,10 @@
 name: CI
 
-# Runs on every push, so a branch is checked before it has a pull request. The
-# pull_request trigger covers forks and the dependency review.
+# Pull requests are checked once, as pull requests. Pushes to main are checked
+# again after merging.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
   schedule:
@@ -20,7 +21,6 @@ concurrency:
 jobs:
   mod:
     name: Mod build
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -40,7 +40,6 @@ jobs:
 
   game-test:
     name: In-game test
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -101,7 +100,6 @@ jobs:
 
   pack:
     name: Mod pack resolves
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
