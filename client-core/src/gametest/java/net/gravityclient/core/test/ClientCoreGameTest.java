@@ -1,5 +1,6 @@
 package net.gravityclient.core.test;
 
+import net.gravityclient.core.menu.Option;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -118,6 +119,17 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             context.waitTicks(3);
             check(context.computeOnClient(client -> client.options.getCameraType().isFirstPerson()),
                 "freelook did not return to first person");
+
+            // The hold key can be changed from Freelook's own options.
+            context.runOnClient(client -> {
+                Option.Key hold = (Option.Key) Features.byName("Freelook").options()
+                    .apply(ClientCoreMod.getConfig()).get(0);
+                int before = hold.get().getAsInt();
+                hold.set().accept(InputConstants.KEY_V);
+                check(Freelook.key().saveString().equals("key.keyboard.v"), "hold key not bound");
+                hold.set().accept(before);
+                check(hold.get().getAsInt() == before, "hold key not restored");
+            });
 
             // Something to look at for the outline, dropped items, fire and shield.
             world.getServer().runCommand("time set noon");

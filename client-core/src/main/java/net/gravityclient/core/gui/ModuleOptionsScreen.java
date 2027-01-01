@@ -1,5 +1,8 @@
 package net.gravityclient.core.gui;
 
+import net.minecraft.client.KeyMapping;
+import net.gravityclient.core.feature.Zoom;
+import net.gravityclient.core.feature.Freelook;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.gravityclient.core.ClientCoreMod;
 import net.gravityclient.core.config.ClientCoreConfig;
@@ -68,7 +71,7 @@ public class ModuleOptionsScreen extends Screen {
             drawRow(context, options.get(i), i, rowY(i));
         }
         int keyRow = rowY(options.size());
-        context.text(font, "Toggle key", left + 10, keyRow + 3, Ui.TEXT);
+        context.text(font, "On/off key", left + 10, keyRow + 3, Ui.TEXT);
         keyButton(context, options.size(), toggleKey(), keyRow);
 
         Ui.button(context, font, "Reset", left + WIDTH / 2 - 84, top + panelHeight() - 26, 80, 18,
@@ -103,6 +106,14 @@ public class ModuleOptionsScreen extends Screen {
                 options.toggleSneak = false;
             }
             default -> { }
+        }
+        KeyMapping hold = switch (feature.name()) {
+            case "Zoom" -> Zoom.key();
+            case "Freelook" -> Freelook.key();
+            default -> null;
+        };
+        if (hold != null) {
+            Features.bind(hold, hold.getDefaultKey());
         }
     }
 
