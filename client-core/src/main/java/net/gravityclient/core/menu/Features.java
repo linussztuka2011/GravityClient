@@ -1,5 +1,10 @@
 package net.gravityclient.core.menu;
 
+import net.minecraft.client.KeyMapping;
+import net.gravityclient.core.feature.Zoom;
+import net.gravityclient.core.feature.Freelook;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.gravityclient.core.config.ClientCoreConfig;
 import net.gravityclient.core.gui.MacroScreen;
 import net.gravityclient.core.gui.WordListScreen;
@@ -46,7 +51,7 @@ public final class Features {
         add("Reach Display", "Reach", HUD, Items.STICK, "How far away your last hit was", text("Reach Display"));
         add("Pack Display", "Packs", HUD, Items.PAINTING, "Your active resource packs", text("Pack Display"));
 
-        add("Zoom", "Zoom", VISUAL, Items.SPYGLASS, "Hold C to zoom in", config -> List.of(
+        add("Zoom", "Zoom", VISUAL, Items.SPYGLASS, "Hold a key to zoom in", config -> withHoldKey(Zoom.key(),
             new Option.Slider("Strength", 2, 10, 1, () -> config.moduleOptions.zoomFactor,
                 value -> config.moduleOptions.zoomFactor = value, value -> value + "x"),
             new Option.Toggle("Scroll to zoom", () -> config.moduleOptions.text("Zoom/scroll", "true").equals("true"),
@@ -75,7 +80,8 @@ public final class Features {
         add("Hide Boss Bar", "Boss Bar", VISUAL, Items.DRAGON_HEAD, "Hide boss health bars", none());
         add("Hide Effect Icons", "Effect Icons", VISUAL, Items.GLASS_BOTTLE, "Hide the icons at the top right", none());
         add("Freelook", "Freelook", UTILITY, Items.ENDER_EYE,
-            "Hold Left Alt to look around. Some servers ban this", none());
+            "Hold a key to look around. Some servers ban this",
+            config -> withHoldKey(Freelook.key()));
 
         add("Motion Blur", "Motion Blur", VISUAL, Items.FEATHER, "Smear fast movement", config -> List.of(
             choice(config, "Motion Blur/strength", "Strength", "Medium", "High", "Low")));
@@ -209,5 +215,26 @@ public final class Features {
             new Option.Slider("Size", 6, 32, 1, () -> fps.fontSize, value -> fps.fontSize = value,
                 String::valueOf),
             new Option.Toggle("Average", () -> fps.showAverage, value -> fps.showAverage = value));
+    }
+
+    /** The key held to use a feature, followed by its other options. The key is a normal Minecraft control. */
+    private static List<Option> withHoldKey(KeyMapping mapping, Option... others) {
+        List<Option> options = new ArrayList<>();
+        // Zoom has no key of its own when another mod provides zooming.
+        if (mapping != null) {
+            options.add(new Option.Key("Hold key", () -> {
+                InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(mapping);
+                return bound.getType() == InputConstants.Type.KEYBOARD && bound != InputConstants.UNKNOWN
+                    ? bound.getValue() : -1;
+            }, code -> bind(mapping, code < 0 ? InputConstants.UNKNOWN : InputConstants.Type.KEYBOARD.getOrCreate(code))));
+        }
+        options.addAll(List.of(others));
+        return options;
+    }
+
+    public static void bind(KeyMapping mapping, InputConstants.Key key) {
+        mapping.setKey(key);
+        KeyMapping.resetMapping();
+        Minecraft.getInstance().options.save();
     }
 }
