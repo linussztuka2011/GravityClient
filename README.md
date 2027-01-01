@@ -19,13 +19,8 @@ npm install
 ```
 
 #### 2. Run in Development Mode:
-To test the React UI with hot-reloading inside Electron, use two terminal panes:
+This starts the Vite dev server and opens the Electron window, with hot-reloading for the React UI:
 ```bash
-# Terminal 1: Starts Vite Dev Server
-cd launcher
-npm run dev
-
-# Terminal 2: Launches Electron Window (opens instantly in developer mode)
 cd launcher
 npm run electron:dev
 ```
@@ -69,7 +64,7 @@ requires — use it rather than a system-wide `gradle`, which may be too new.
 
 ## 2. Testing the Synchronization Workflow
 
-1. Open the Launcher in dev mode (`npm run dev` and `npm run electron:dev`).
+1. Open the Launcher in dev mode (`npm run electron:dev`).
 2. Go to the **Profiles & Packs** page from the sidebar.
 3. Click **+ NEW** in the top right of the profile list to create a profile (e.g., "Opti-Vanilla").
 4. Toggle on/off optional mod groupings (e.g., enable **Performance Enhancements** and **HUD & Quality of Life**, disable **Minimap & Navigation**).
