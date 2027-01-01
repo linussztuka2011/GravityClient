@@ -97,6 +97,9 @@ jobs:
           path: client-core/build/libs
       - name: Package the app (not published)
         run: npx electron-builder --dir --publish never
+      - name: Check the Mac app's signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict release/mac*/GravityClient.app
 
   pack:
     name: Mod pack resolves
