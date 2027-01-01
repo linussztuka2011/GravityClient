@@ -6,6 +6,7 @@
   "client": [
     "CameraZoomMixin",
     "KeyClickMixin",
+    "KeyboardMixin",
     "LightmapMixin",
     "MouseZoomMixin",
     "TitleScreenMixin"

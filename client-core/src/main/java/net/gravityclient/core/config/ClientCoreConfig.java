@@ -59,6 +59,8 @@ public class ClientCoreConfig {
         public Map<String, TextStyle> styles = new LinkedHashMap<>();
         /** Chat lines containing any of these are hidden. */
         public List<String> chatFilters = new ArrayList<>();
+        /** Keys that switch a feature on and off, by feature name. */
+        public Map<String, Integer> keybinds = new LinkedHashMap<>();
         /** Set while the client has switched Minecraft's hitboxes on, so it can switch them off. */
         public boolean hitboxesShown = false;
 
@@ -70,6 +72,8 @@ public class ClientCoreConfig {
     public static class TextStyle {
         public String color = "#FFFFFF";
         public boolean background = true;
+        /** Percent of the normal text size. */
+        public int scale = 100;
     }
 
     /** Share of the free screen space left of and above a module, 0 to 1. */
@@ -140,6 +144,11 @@ public class ClientCoreConfig {
         }
         moduleOptions.chatFilters.removeIf(word -> word == null || word.isBlank());
         moduleOptions.styles.values().removeIf(style -> style == null);
+        moduleOptions.styles.values().forEach(style -> style.scale = Math.max(50, Math.min(200, style.scale)));
+        if (moduleOptions.keybinds == null) {
+            moduleOptions.keybinds = new LinkedHashMap<>();
+        }
+        moduleOptions.keybinds.values().removeIf(code -> code == null);
         moduleOptions.zoomFactor = Math.max(2, Math.min(10, moduleOptions.zoomFactor));
         if (enabledMods == null) {
             enabledMods = new ArrayList<>();

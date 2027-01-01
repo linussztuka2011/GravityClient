@@ -18,6 +18,8 @@ final class Ui {
     static final int BORDER = 0xFF2C3846;
     static final int BUTTON = 0xFF2B3542;
     static final int BUTTON_HOVER = 0xFF3A4757;
+    static final int TAB = 0xFF1C6F8C;
+    static final int TAB_HOVER = 0xFF2489AC;
     static final int ON = 0xFF1F9D6B;
     static final int ON_HOVER = 0xFF27B67D;
     static final int OFF = 0xFF8C2F45;

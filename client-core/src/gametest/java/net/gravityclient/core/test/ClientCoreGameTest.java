@@ -1,5 +1,6 @@
 package net.gravityclient.core.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -8,8 +9,10 @@ import net.gravityclient.core.ClientCoreMod;
 import net.gravityclient.core.feature.ClickCounter;
 import net.gravityclient.core.feature.ToggleSprint;
 import net.gravityclient.core.feature.Zoom;
+import net.gravityclient.core.feature.Combat;
 import net.gravityclient.core.gui.ChatFilterScreen;
-import net.gravityclient.core.gui.FpsOptionsScreen;
+import net.gravityclient.core.menu.Feature;
+import net.gravityclient.core.menu.Features;
 import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.gui.ModuleOptionsScreen;
@@ -29,11 +32,10 @@ public class ClientCoreGameTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         context.runOnClient(client -> {
             var config = ClientCoreMod.getConfig();
-            for (String name : List.of("FPS Counter", "CPS Counter", "Ping Display", "Direction HUD",
-                    "Keystrokes", "Armor Status", "ToggleSprint/Sneak", "Zoom", "Potion Effects", "Hitbox Display",
-                    "Chat Filters", "Clock", "Memory Usage")) {
-                config.setModEnabled(name, true);
-            }
+                for (Feature feature : Features.all()) {
+                    // Fullbright is checked on its own further down.
+                    config.setModEnabled(feature.name(), !feature.name().equals("Fullbright"));
+                }
         });
 
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -95,22 +97,46 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             context.waitTick();
             check(ClickCounter.ATTACK.perSecond() > 0, "click was not counted");
 
+            // Hitting a mob starts a combo and records the distance.
+            // Two blocks to the south, and look down at it.
+            world.getServer().runCommand("execute at @p run summon pig ~ ~ ~2 {NoAI:1b}");
+            world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 35");
+            context.waitTicks(10);
+            context.getInput().pressKey(options -> options.keyAttack);
+            context.waitTicks(3);
+            check(Combat.combo() > 0, "hit not counted in the combo, aiming at "
+                + context.computeOnClient(client -> String.valueOf(client.hitResult.getType())));
+            check(Combat.recentReach() > 0 && Combat.recentReach() < 5, "reach: " + Combat.recentReach());
+            context.takeScreenshot("combat");
+
+            // A feature's own key switches it off and on again.
+            context.runOnClient(client ->
+                ClientCoreMod.getConfig().moduleOptions.keybinds.put("Clock", InputConstants.KEY_K));
+            context.getInput().pressKey(InputConstants.KEY_K);
+            context.waitTicks(3);
+            check(!context.computeOnClient(client -> ClientCoreMod.getConfig().isModEnabled("Clock")),
+                "toggle key did not switch the clock off");
+            context.getInput().pressKey(InputConstants.KEY_K);
+            context.waitTicks(3);
+            check(context.computeOnClient(client -> ClientCoreMod.getConfig().isModEnabled("Clock")),
+                "toggle key did not switch the clock on");
+
             context.getInput().pressKey(ClientCoreMod.settingsKey());
             context.waitTicks(5);
             context.takeScreenshot("menu");
             check(context.computeOnClient(client -> client.gui.screen() instanceof ModMenuScreen),
                 "Right Shift did not open the menu");
-            // The options screens must at least draw without crashing.
-            for (String feature : List.of("ToggleSprint/Sneak", "Zoom", "Potion Effects", "Clock")) {
-                context.setScreen(() -> new ModuleOptionsScreen(null, feature));
+            // Every feature's options screen must at least draw without crashing.
+            for (Feature feature : Features.all()) {
+                context.setScreen(() -> new ModuleOptionsScreen(null, feature.name()));
                 context.waitTicks(2);
-                context.takeScreenshot("options-" + feature.substring(0, 4).toLowerCase());
+                if (List.of("FPS Counter", "ToggleSprint/Sneak", "Zoom").contains(feature.name())) {
+                    context.takeScreenshot("options-" + feature.label().substring(0, 4).toLowerCase());
+                }
             }
             context.setScreen(() -> new ChatFilterScreen(null));
             context.waitTicks(2);
             context.takeScreenshot("options-chat");
-            context.setScreen(() -> new FpsOptionsScreen(null));
-            context.waitTicks(2);
             context.setScreen(() -> new HudEditorScreen(null));
             context.waitTicks(2);
             context.takeScreenshot("hud-editor");

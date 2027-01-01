@@ -37,6 +37,16 @@ export const AVAILABLE_MODS: ModDef[] = [
   { id: 'fullbright', name: 'Fullbright', liveInGame: true },
   { id: 'clock', name: 'Clock', liveInGame: true },
   { id: 'memory_usage', name: 'Memory Usage', liveInGame: true },
+  { id: 'speed', name: 'Speed', liveInGame: true },
+  { id: 'day_counter', name: 'Day Counter', liveInGame: true },
+  { id: 'server_address', name: 'Server Address', liveInGame: true },
+  { id: 'session_time', name: 'Session Time', liveInGame: true },
+  { id: 'saturation', name: 'Saturation', liveInGame: true },
+  { id: 'biome_info', name: 'Biome Info', liveInGame: true },
+  { id: 'item_counter', name: 'Item Counter', liveInGame: true },
+  { id: 'combo_counter', name: 'Combo Counter', liveInGame: true },
+  { id: 'reach_display', name: 'Reach Display', liveInGame: true },
+  { id: 'pack_display', name: 'Pack Display', liveInGame: true },
   { id: 'item_filters', name: 'Item Filters' },
 ];
 

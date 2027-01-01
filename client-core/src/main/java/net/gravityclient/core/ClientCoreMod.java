@@ -16,6 +16,8 @@ import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.feature.ToggleSprint;
 import net.gravityclient.core.feature.ChatFilter;
+import net.gravityclient.core.feature.Combat;
+import net.gravityclient.core.hud.Displays;
 import net.gravityclient.core.feature.Hitboxes;
 import net.gravityclient.core.hud.ClockHudModule;
 import net.gravityclient.core.hud.MemoryHudModule;
@@ -31,6 +33,7 @@ import net.gravityclient.core.hud.HudModule;
 import net.gravityclient.core.hud.KeystrokesHudModule;
 import net.gravityclient.core.hud.PingHudModule;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ClientCoreMod implements ClientModInitializer {
@@ -39,7 +42,7 @@ public class ClientCoreMod implements ClientModInitializer {
     private static ClientCoreConfig config;
 
     /** Every overlay the mod can draw; each is gated on the launcher's toggles. */
-    private static final List<HudModule> HUD_MODULES = List.of(
+    private static final List<HudModule> HUD_MODULES = modules(
         new FpsHudRenderer(),
         new PingHudModule(),
         new DirectionHudModule(),
@@ -51,6 +54,12 @@ public class ClientCoreMod implements ClientModInitializer {
         new ClockHudModule(),
         new MemoryHudModule()
     );
+
+    private static List<HudModule> modules(HudModule... own) {
+        List<HudModule> all = new ArrayList<>(List.of(own));
+        all.addAll(Displays.all());
+        return all;
+    }
 
     private static final HudLayout HUD_LAYOUT = new HudLayout();
 
@@ -74,6 +83,8 @@ public class ClientCoreMod implements ClientModInitializer {
         KeyMapping.Category category = settingsKey.getCategory();
         Zoom.register(category);
         ChatFilter.register();
+        Combat.register();
+        ClientTickEvents.END_CLIENT_TICK.register(Combat::tick);
         ClientTickEvents.START_CLIENT_TICK.register(ToggleSprint::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Hitboxes::tick);
 

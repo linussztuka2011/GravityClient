@@ -34,7 +34,7 @@ public class HudStyle {
         return new HudStyle(
             ClientCoreConfig.parseColor(style.color, 100, 0xFFFFFF),
             ClientCoreConfig.parseColor("#000000", 50, 0x000000),
-            style.background, 9);
+            style.background, Math.round(BASE_FONT_HEIGHT * style.scale / 100f));
     }
 
     /** Builds the FPS module's style from the synced launcher settings. */
