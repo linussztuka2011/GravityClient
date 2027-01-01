@@ -12,13 +12,16 @@ import net.gravityclient.core.feature.Zoom;
 import net.gravityclient.core.feature.Combat;
 import net.gravityclient.core.feature.Freelook;
 import net.gravityclient.core.feature.ShulkerPreview;
-import net.gravityclient.core.gui.ChatFilterScreen;
+import net.gravityclient.core.feature.Stopwatch;
+import net.gravityclient.core.gui.MacroScreen;
+import net.gravityclient.core.gui.WordListScreen;
 import net.gravityclient.core.menu.Feature;
 import net.gravityclient.core.menu.Features;
 import net.gravityclient.core.gui.HudEditorScreen;
 import net.gravityclient.core.gui.ModMenuScreen;
 import net.gravityclient.core.gui.ModuleOptionsScreen;
 
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -39,7 +42,7 @@ public class ClientCoreGameTest implements FabricClientGameTest {
                 for (Feature feature : Features.all()) {
                     // These change how the world looks and are checked on their own further down.
                     config.setModEnabled(feature.name(), !List.of(
-                        "Fullbright", "Time Changer", "Weather Changer", "Chunk Borders").contains(feature.name()));
+                        "Fullbright", "Time Changer", "Weather Changer", "Chunk Borders", "Motion Blur").contains(feature.name()));
                 }
         });
 
@@ -164,6 +167,55 @@ public class ClientCoreGameTest implements FabricClientGameTest {
             check(context.computeOnClient(client -> ClientCoreMod.hudLayout().boxes().containsKey("Durability Warning")),
                 "no durability warning");
 
+            // Macros and the stopwatch run from their own keys.
+            context.runOnClient(client -> {
+                var options = ClientCoreMod.getConfig().moduleOptions;
+                options.set("Chat Macros/text0", "macro works");
+                options.set("Chat Macros/key0", InputConstants.KEY_M);
+                options.set("Stopwatch/start", InputConstants.KEY_J);
+            });
+            List<String> heard = new CopyOnWriteArrayList<>();
+            context.runOnClient(client -> ClientReceiveMessageEvents.CHAT.register(
+                (message, signed, sender, type, received) -> heard.add(message.getString())));
+            context.getInput().pressKey(InputConstants.KEY_M);
+            context.getInput().pressKey(InputConstants.KEY_J);
+            context.waitTicks(10);
+            check(heard.stream().anyMatch(line -> line.contains("macro works")), "macro not sent: " + heard);
+            check(Stopwatch.running(), "stopwatch did not start");
+            context.getInput().pressKey(InputConstants.KEY_J);
+            context.waitTicks(3);
+            check(!Stopwatch.running(), "stopwatch did not stop");
+
+            // Filtered items, TNT timer, own nametag, hit colour and particles, all on screen.
+            context.runOnClient(client -> ClientCoreMod.getConfig().moduleOptions.itemFilters.add("cobblestone"));
+            context.runOnClient(client ->
+                ClientCoreMod.getConfig().moduleOptions.set("Hit Color/colour", "#5599FF"));
+            set(context, "Hit Color", true);
+            world.getServer().runCommand("execute at @p run summon tnt ~1 ~ ~3 {fuse:400}");
+            world.getServer().runCommand("execute at @p run summon pig ~-1 ~ ~2 {NoAI:1b,Tags:[\"hit\"]}");
+            world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 30");
+            context.waitTicks(20);
+            world.getServer().runCommand("damage @e[tag=hit,limit=1] 1");
+            context.waitTicks(3);
+            context.takeScreenshot("extras");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            context.waitTicks(5);
+            context.takeScreenshot("nametag");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+            set(context, "Hit Color", false);
+            world.getServer().runCommand("kill @e[type=tnt]");
+
+            // Motion blur leaves a trail: the view is still changing just after a turn.
+            set(context, "Motion Blur", true);
+            context.runOnClient(client -> ClientCoreMod.getConfig().moduleOptions.set("Motion Blur/strength", "High"));
+            context.waitTicks(5);
+            context.runOnClient(client -> client.player.turn(300, 0));
+            context.waitTick();
+            context.takeScreenshot("motion-blur");
+            check(context.computeOnClient(client -> client.gameRenderer.getAppliedPostEffects().stream()
+                .anyMatch(id -> id.getPath().startsWith("motion_blur"))), "motion blur not applied");
+            set(context, "Motion Blur", false);
+
             // Zoom narrows the view only while the key is held.
             float normal = context.computeOnClient(client -> client.gameRenderer.mainCamera().getFov());
             context.getInput().holdKey(Zoom.key());
@@ -224,13 +276,21 @@ public class ClientCoreGameTest implements FabricClientGameTest {
                     context.takeScreenshot("options-" + feature.label().substring(0, 4).toLowerCase());
                 }
             }
-            context.setScreen(() -> new ChatFilterScreen(null));
+            context.setScreen(() -> new WordListScreen(null, "Hidden words", "Word to hide...",
+                ClientCoreMod.getConfig().moduleOptions.chatFilters));
             context.waitTicks(2);
             context.takeScreenshot("options-chat");
+            context.setScreen(() -> new MacroScreen(null));
+            context.waitTicks(2);
+            context.takeScreenshot("options-macros");
             context.setScreen(() -> new HudEditorScreen(null));
             context.waitTicks(2);
             context.takeScreenshot("hud-editor");
             context.setScreen(() -> null);
+
+            world.getServer().runCommand("kill @p");
+            context.waitTicks(10);
+            context.takeScreenshot("death");
         }
     }
 

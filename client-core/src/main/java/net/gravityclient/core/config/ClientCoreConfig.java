@@ -59,6 +59,8 @@ public class ClientCoreConfig {
         public Map<String, TextStyle> styles = new LinkedHashMap<>();
         /** Chat lines containing any of these are hidden. */
         public List<String> chatFilters = new ArrayList<>();
+        /** Dropped items whose name contains any of these are not drawn. */
+        public List<String> itemFilters = new ArrayList<>();
         /** Keys that switch a feature on and off, by feature name. */
         public Map<String, Integer> keybinds = new LinkedHashMap<>();
         /** Other feature settings, keyed "Feature/setting". */
@@ -163,6 +165,10 @@ public class ClientCoreConfig {
         if (moduleOptions.chatFilters == null) {
             moduleOptions.chatFilters = new ArrayList<>();
         }
+        if (moduleOptions.itemFilters == null) {
+            moduleOptions.itemFilters = new ArrayList<>();
+        }
+        moduleOptions.itemFilters.removeIf(word -> word == null || word.isBlank());
         moduleOptions.chatFilters.removeIf(word -> word == null || word.isBlank());
         moduleOptions.styles.values().removeIf(style -> style == null);
         moduleOptions.styles.values().forEach(style -> style.scale = Math.max(50, Math.min(200, style.scale)));

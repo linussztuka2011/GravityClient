@@ -23,7 +23,8 @@ public class ModuleOptionsScreen extends Screen {
     private final Screen parent;
     private final Feature feature;
     private final ClientCoreConfig config = ClientCoreMod.getConfig();
-    private boolean listening;
+    /** The row waiting for a key press, or -1. */
+    private int listening = -1;
     private int left;
     private int top;
 
@@ -64,27 +65,48 @@ public class ModuleOptionsScreen extends Screen {
 
         List<Option> options = options();
         for (int i = 0; i < options.size(); i++) {
-            drawRow(context, options.get(i), rowY(i));
+            drawRow(context, options.get(i), i, rowY(i));
         }
         int keyRow = rowY(options.size());
         context.text(font, "Toggle key", left + 10, keyRow + 3, Ui.TEXT);
-        Ui.button(context, font, keyLabel(), left + CONTROL_X, keyRow, 90, 14,
-            listening ? Ui.TAB : Ui.BUTTON, Ui.BUTTON_HOVER);
+        keyButton(context, options.size(), toggleKey(), keyRow);
 
-        Ui.button(context, font, "Done", left + WIDTH / 2 - 40, top + panelHeight() - 26, 80, 18,
+        Ui.button(context, font, "Reset", left + WIDTH / 2 - 84, top + panelHeight() - 26, 80, 18,
+            Ui.BUTTON, Ui.BUTTON_HOVER);
+        Ui.button(context, font, "Done", left + WIDTH / 2 + 4, top + panelHeight() - 26, 80, 18,
             Ui.BUTTON, Ui.BUTTON_HOVER);
     }
 
-    private String keyLabel() {
-        if (listening) {
-            return "Press a key...";
-        }
-        Integer code = config.moduleOptions.keybinds.get(feature.name());
-        return code == null ? "None"
-            : InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().getString();
+    private int toggleKey() {
+        return config.moduleOptions.keybinds.getOrDefault(feature.name(), -1);
     }
 
-    private void drawRow(GuiGraphicsExtractor context, Option option, int y) {
+    private void keyButton(GuiGraphicsExtractor context, int row, int code, int y) {
+        String label = listening == row ? "Press a key..."
+            : code < 0 ? "None" : InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().getString();
+        Ui.button(context, font, label, left + CONTROL_X, y, 90, 14,
+            listening == row ? Ui.TAB : Ui.BUTTON, Ui.BUTTON_HOVER);
+    }
+
+    /** Puts this feature's settings back to how they started. Word lists and macros stay. */
+    private void reset() {
+        ClientCoreConfig.ModuleOptions options = config.moduleOptions;
+        options.values.keySet().removeIf(key -> key.startsWith(feature.name() + "/")
+            && !feature.name().equals("Chat Macros"));
+        options.styles.remove(feature.name());
+        options.keybinds.remove(feature.name());
+        switch (feature.name()) {
+            case "FPS Counter" -> config.fps = new ClientCoreConfig.FpsSettings();
+            case "Zoom" -> options.zoomFactor = 4;
+            case "ToggleSprint/Sneak" -> {
+                options.toggleSprint = true;
+                options.toggleSneak = false;
+            }
+            default -> { }
+        }
+    }
+
+    private void drawRow(GuiGraphicsExtractor context, Option option, int row, int y) {
         context.text(font, option.label(), left + 10, y + 3, Ui.TEXT);
         int x = left + CONTROL_X;
         if (option instanceof Option.Toggle toggle) {
@@ -105,6 +127,8 @@ public class ModuleOptionsScreen extends Screen {
                 context.fill(swatch + 2, y + 2, swatch + 12, y + 12,
                     ClientCoreConfig.parseColor(Ui.TEXT_COLORS[i], 100, 0xFFFFFF));
             }
+        } else if (option instanceof Option.Key key) {
+            keyButton(context, row, key.get().getAsInt(), y);
         } else if (option instanceof Option.Action action) {
             Ui.button(context, font, action.button(), x, y, 90, 14, Ui.BUTTON, Ui.BUTTON_HOVER);
         }
@@ -147,7 +171,7 @@ public class ModuleOptionsScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double x = event.x();
         double y = event.y();
-        if (Ui.inside(x, y, left + WIDTH / 2 - 40, top + panelHeight() - 26, 80, 18)) {
+        if (Ui.inside(x, y, left + WIDTH / 2 + 4, top + panelHeight() - 26, 80, 18)) {
             Ui.clickSound();
             onClose();
             return true;
@@ -155,8 +179,21 @@ public class ModuleOptionsScreen extends Screen {
         List<Option> options = options();
         if (Ui.inside(x, y, left + CONTROL_X, rowY(options.size()), 90, 14)) {
             Ui.clickSound();
-            listening = !listening;
+            listening = listening == options.size() ? -1 : options.size();
             return true;
+        }
+        if (Ui.inside(x, y, left + WIDTH / 2 - 84, top + panelHeight() - 26, 80, 18)) {
+            Ui.clickSound();
+            reset();
+            config.saveFromGame();
+            return true;
+        }
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i) instanceof Option.Key && Ui.inside(x, y, left + CONTROL_X, rowY(i), 90, 14)) {
+                Ui.clickSound();
+                listening = i;
+                return true;
+            }
         }
         for (int i = 0; i < options.size(); i++) {
             if (clickRow(options.get(i), x, y, rowY(i))) {
@@ -170,16 +207,22 @@ public class ModuleOptionsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (!listening) {
+        if (listening < 0) {
             return super.keyPressed(event);
         }
         // Escape clears the key; the menu key stays the menu key.
-        if (event.isEscape()) {
-            config.moduleOptions.keybinds.remove(feature.name());
-        } else if (!ClientCoreMod.settingsKey().matches(event)) {
-            config.moduleOptions.keybinds.put(feature.name(), event.key());
+        if (!ClientCoreMod.settingsKey().matches(event)) {
+            int code = event.isEscape() ? -1 : event.key();
+            List<Option> options = options();
+            if (listening < options.size() && options.get(listening) instanceof Option.Key key) {
+                key.set().accept(code);
+            } else if (code < 0) {
+                config.moduleOptions.keybinds.remove(feature.name());
+            } else {
+                config.moduleOptions.keybinds.put(feature.name(), code);
+            }
         }
-        listening = false;
+        listening = -1;
         config.saveFromGame();
         return true;
     }

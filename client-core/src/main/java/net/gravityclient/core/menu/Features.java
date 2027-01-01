@@ -1,7 +1,8 @@
 package net.gravityclient.core.menu;
 
 import net.gravityclient.core.config.ClientCoreConfig;
-import net.gravityclient.core.gui.ChatFilterScreen;
+import net.gravityclient.core.gui.MacroScreen;
+import net.gravityclient.core.gui.WordListScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -47,7 +48,9 @@ public final class Features {
 
         add("Zoom", "Zoom", VISUAL, Items.SPYGLASS, "Hold C to zoom in", config -> List.of(
             new Option.Slider("Strength", 2, 10, 1, () -> config.moduleOptions.zoomFactor,
-                value -> config.moduleOptions.zoomFactor = value, value -> value + "x")));
+                value -> config.moduleOptions.zoomFactor = value, value -> value + "x"),
+            new Option.Toggle("Scroll to zoom", () -> config.moduleOptions.text("Zoom/scroll", "true").equals("true"),
+                value -> config.moduleOptions.set("Zoom/scroll", value))));
         add("Fullbright", "Fullbright", VISUAL, Items.TORCH, "See in the dark", none());
         add("Hitbox Display", "Hitboxes", VISUAL, Items.ARMOR_STAND, "Outlines around entities", none());
 
@@ -74,12 +77,39 @@ public final class Features {
         add("Freelook", "Freelook", UTILITY, Items.ENDER_EYE,
             "Hold Left Alt to look around. Some servers ban this", none());
 
-        add("Chat Filters", "Chat Filters", CHAT, Items.PAPER, "Hide lines with chosen words", config -> List.of(
-            new Option.Action("Hidden words", "Edit", () -> {
+        add("Motion Blur", "Motion Blur", VISUAL, Items.FEATHER, "Smear fast movement", config -> List.of(
+            choice(config, "Motion Blur/strength", "Strength", "Medium", "High", "Low")));
+        add("Item Filters", "Item Filters", VISUAL, Items.HOPPER, "Hide chosen dropped items", config -> List.of(
+            words("Hidden items", "Item name to hide...", config.moduleOptions.itemFilters)));
+        add("Hit Color", "Hit Color", VISUAL, Items.PORKCHOP, "Colour of the flash on a hit mob", config -> List.of(
+            colour(config, "Hit Color/colour", "Colour", "#FF5555"),
+            number(config, "Hit Color/strength", "Strength", 10, 90, 10, 40, "%")));
+        add("Particles", "Particles", VISUAL, Items.BLAZE_POWDER, "Fewer particles", config -> List.of(
+            number(config, "Particles/amount", "Amount", 0, 100, 10, 30, "%")));
+        add("TNT Timer", "TNT Timer", VISUAL, Items.TNT, "Seconds left on lit TNT", none());
+        add("Own Nametag", "Own Nametag", VISUAL, Items.ARMOR_STAND, "Your name in third person", none());
+
+        add("Compass Bar", "Compass", HUD, Items.RECOVERY_COMPASS, "Directions across the top",
+            text("Compass Bar"));
+        add("Block Info", "Block Info", HUD, Items.BRICKS, "Name of what you look at", text("Block Info"));
+        add("Inventory HUD", "Inventory", HUD, Items.CHEST, "Your inventory on screen", none());
+        add("Stopwatch", "Stopwatch", HUD, Items.CLOCK, "Time things with your own keys", config -> {
+            List<Option> options = new ArrayList<>();
+            options.add(key(config, "Stopwatch/start", "Start / stop"));
+            options.add(key(config, "Stopwatch/reset", "Reset time"));
+            options.addAll(text("Stopwatch").apply(config));
+            return options;
+        });
+
+        add("Death Location", "Death Spot", UTILITY, Items.BONE, "Says where you died, only to you", none());
+        add("Chat Macros", "Chat Macros", CHAT, Items.WRITABLE_BOOK, "Send a message with one key",
+            config -> List.of(new Option.Action("Macros", "Edit", () -> {
                 Minecraft client = Minecraft.getInstance();
-                client.gui.setScreen(new ChatFilterScreen(client.gui.screen()));
+                client.gui.setScreen(new MacroScreen(client.gui.screen()));
             })));
 
+        add("Chat Filters", "Chat Filters", CHAT, Items.PAPER, "Hide lines with chosen words", config -> List.of(
+            words("Hidden words", "Word to hide...", config.moduleOptions.chatFilters)));
         add("Chat Timestamps", "Timestamps", CHAT, Items.CLOCK, "The time in front of each line", none());
         add("Compact Chat", "Compact Chat", CHAT, Items.PISTON, "Repeated lines become one with a count", none());
         add("Longer Chat", "Longer Chat", CHAT, Items.BOOK, "Keep 1000 lines of history", none());
@@ -134,6 +164,18 @@ public final class Features {
                 new Option.Slider("Size", 50, 200, 10, () -> style.scale, value -> style.scale = value,
                     value -> value + "%"));
         };
+    }
+
+    private static Option key(ClientCoreConfig config, String key, String label) {
+        return new Option.Key(label, () -> config.moduleOptions.number(key, -1),
+            value -> config.moduleOptions.set(key, value));
+    }
+
+    private static Option words(String title, String hint, List<String> words) {
+        return new Option.Action(title, "Edit", () -> {
+            Minecraft client = Minecraft.getInstance();
+            client.gui.setScreen(new WordListScreen(client.gui.screen(), title, hint, words));
+        });
     }
 
     private static Option choice(ClientCoreConfig config, String key, String label, String... choices) {

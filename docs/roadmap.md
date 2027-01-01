@@ -50,7 +50,7 @@ Strengthen connection between the desktop launcher and the in-game Client-Core m
   - BetterF3 has no 26.4.1 build yet, so it is skipped until one is published.
 - [x] **HUD and Client Features**:
   - Implemented in `client-core`: FPS Counter, CPS Counter, Ping Display, Direction HUD, Armor Status, Keystrokes, ToggleSprint/Sneak, Zoom, and the other HUD, visual, chat and utility features in the click GUI, all gated on the launcher's `enabledMods` list.
-  - Still launcher-only toggles: Item Filters and the Hypixel/Skyblock add-ons.
+  - Still launcher-only toggles: the Hypixel/Skyblock add-ons.
 - [ ] **Cross-Process Local API Sync**:
   - Establish a secure local WebSocket server or IPC socket within the launcher.
   - Let the client-core Fabric mod connect in-game to read real-time launcher states, active profiles, and preset metadata.

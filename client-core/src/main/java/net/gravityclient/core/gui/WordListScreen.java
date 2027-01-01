@@ -11,22 +11,26 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
-/** The words that hide a chat line. */
-public class ChatFilterScreen extends Screen {
+/** A short list of words the player edits, such as chat or item filters. */
+public class WordListScreen extends Screen {
     private static final int WIDTH = 220;
     private static final int HEIGHT = 200;
     private static final int ROW = 16;
     private static final int MAX_WORDS = 7;
 
     private final Screen parent;
+    private final List<String> words;
+    private final String hint;
     private final ClientCoreConfig config = ClientCoreMod.getConfig();
     private EditBox input;
     private int left;
     private int top;
 
-    public ChatFilterScreen(Screen parent) {
-        super(Component.literal("Chat Filters"));
+    public WordListScreen(Screen parent, String title, String hint, List<String> words) {
+        super(Component.literal(title));
         this.parent = parent;
+        this.hint = hint;
+        this.words = words;
     }
 
     @Override
@@ -34,7 +38,7 @@ public class ChatFilterScreen extends Screen {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
         input = new EditBox(font, left + 10, top + 28, WIDTH - 70, 16, Component.literal("Word"));
-        input.setHint(Component.literal("Word to hide..."));
+        input.setHint(Component.literal(hint));
         input.setMaxLength(32);
         addRenderableWidget(input);
     }
@@ -45,7 +49,7 @@ public class ChatFilterScreen extends Screen {
     }
 
     private List<String> words() {
-        return config.moduleOptions.chatFilters;
+        return words;
     }
 
     private void add() {
@@ -67,7 +71,7 @@ public class ChatFilterScreen extends Screen {
         Ui.button(context, font, "Add", left + WIDTH - 54, top + 28, 44, 16, Ui.ON, Ui.ON_HOVER);
 
         if (words().isEmpty()) {
-            context.centeredText(font, "Nothing is filtered yet", width / 2, top + 56, Ui.MUTED);
+            context.centeredText(font, "Nothing is hidden yet", width / 2, top + 56, Ui.MUTED);
         }
         for (int i = 0; i < words().size(); i++) {
             int y = top + 50 + i * ROW;

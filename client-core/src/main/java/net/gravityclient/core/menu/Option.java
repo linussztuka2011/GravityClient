@@ -21,6 +21,9 @@ public sealed interface Option {
 
     record Colour(String label, Supplier<String> get, Consumer<String> set) implements Option {}
 
+    /** A key the player picks; -1 for none. */
+    record Key(String label, IntSupplier get, IntConsumer set) implements Option {}
+
     /** A button that opens something bigger than a row. */
     record Action(String label, String button, Runnable run) implements Option {}
 }

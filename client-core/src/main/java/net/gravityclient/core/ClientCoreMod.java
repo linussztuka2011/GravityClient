@@ -20,7 +20,9 @@ import net.gravityclient.core.feature.Combat;
 import net.gravityclient.core.hud.Displays;
 import net.gravityclient.core.feature.DebugOverlays;
 import net.gravityclient.core.feature.ChatTweaks;
+import net.gravityclient.core.feature.DeathLocation;
 import net.gravityclient.core.feature.Freelook;
+import net.gravityclient.core.feature.HitColor;
 import net.gravityclient.core.feature.ShulkerPreview;
 import net.gravityclient.core.feature.HudTweaks;
 import net.gravityclient.core.hud.ClockHudModule;
@@ -93,6 +95,8 @@ public class ClientCoreMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(DebugOverlays::tick);
         Freelook.register(category);
         HudTweaks.register();
+        ClientTickEvents.END_CLIENT_TICK.register(HitColor::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(DeathLocation::tick);
         ChatTweaks.register();
         ShulkerPreview.register();
 

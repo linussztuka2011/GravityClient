@@ -67,7 +67,18 @@ export const AVAILABLE_MODS: ModDef[] = [
   { id: 'tab_ping', name: 'Tab Ping', liveInGame: true },
   { id: 'shulker_preview', name: 'Shulker Preview', liveInGame: true },
   { id: 'durability_warning', name: 'Durability Warning', liveInGame: true },
-  { id: 'item_filters', name: 'Item Filters' },
+  { id: 'motion_blur', name: 'Motion Blur', liveInGame: true },
+  { id: 'hit_color', name: 'Hit Color', liveInGame: true },
+  { id: 'particles', name: 'Particles', liveInGame: true },
+  { id: 'tnt_timer', name: 'TNT Timer', liveInGame: true },
+  { id: 'own_nametag', name: 'Own Nametag', liveInGame: true },
+  { id: 'compass_bar', name: 'Compass Bar', liveInGame: true },
+  { id: 'block_info', name: 'Block Info', liveInGame: true },
+  { id: 'inventory_hud', name: 'Inventory HUD', liveInGame: true },
+  { id: 'stopwatch', name: 'Stopwatch', liveInGame: true },
+  { id: 'death_location', name: 'Death Location', liveInGame: true },
+  { id: 'chat_macros', name: 'Chat Macros', liveInGame: true },
+  { id: 'item_filters', name: 'Item Filters', liveInGame: true },
 ];
 
 const DEFAULT_ENABLED = ['FPS Counter', 'Ping Display', 'ToggleSprint/Sneak', 'Direction HUD', 'Armor Status'];

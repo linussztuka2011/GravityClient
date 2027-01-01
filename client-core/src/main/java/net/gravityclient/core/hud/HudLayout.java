@@ -77,7 +77,7 @@ public class HudLayout {
             Stack stack = stacks.computeIfAbsent(anchor, key -> new Stack());
             // A corner may fill just under half the screen before it starts a new column,
             // so the top and bottom stacks never meet.
-            if (stack.height > 0 && stack.height + height > screenHeight * 45 / 100) {
+            if (anchor != HudAnchor.TOP_CENTER && stack.height > 0 && stack.height + height > screenHeight * 45 / 100) {
                 stack.shift += stack.width + GAP;
                 stack.height = 0;
                 stack.width = 0;
@@ -85,9 +85,11 @@ public class HudLayout {
             int offset = stack.height;
             stack.height += height + GAP;
             stack.width = Math.max(stack.width, width);
-            x = anchor.isLeft()
-                ? HudPainter.MARGIN + stack.shift
-                : screenWidth - HudPainter.MARGIN - width - stack.shift;
+            x = anchor == HudAnchor.TOP_CENTER
+                ? (screenWidth - width) / 2
+                : anchor.isLeft()
+                    ? HudPainter.MARGIN + stack.shift
+                    : screenWidth - HudPainter.MARGIN - width - stack.shift;
             y = anchor.isTop()
                 ? HudPainter.MARGIN + offset
                 : screenHeight - HudPainter.MARGIN - height - offset;

@@ -1,6 +1,7 @@
 package net.gravityclient.core.hud;
 
 import net.gravityclient.core.feature.Combat;
+import net.gravityclient.core.feature.Stopwatch;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.core.BlockPos;
@@ -10,6 +11,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +47,11 @@ public final class Displays {
                     : List.of()),
             new TextHudModule("Durability Warning", HudAnchor.TOP_LEFT, "Elytra is about to break",
                 Displays::wornOut),
+            new TextHudModule("Stopwatch", HudAnchor.TOP_LEFT, "0:00.0",
+                client -> List.of(Stopwatch.text())),
+            new TextHudModule("Block Info", HudAnchor.TOP_CENTER, "Grass Block", Displays::lookingAt),
+            new CompassBarModule(),
+            new InventoryHudModule(),
             new TextHudModule("Pack Display", HudAnchor.BOTTOM_RIGHT, "My Resource Pack", Displays::packs));
     }
 
@@ -100,6 +109,16 @@ public final class Displays {
             }
         }
         return lines;
+    }
+
+    private static List<String> lookingAt(Minecraft client) {
+        if (client.hitResult instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK) {
+            return List.of(client.level.getBlockState(block.getBlockPos()).getBlock().getName().getString());
+        }
+        if (client.hitResult instanceof EntityHitResult entity) {
+            return List.of(entity.getEntity().getDisplayName().getString());
+        }
+        return List.of();
     }
 
     private static List<String> packs(Minecraft client) {
