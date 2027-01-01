@@ -20,8 +20,8 @@
     "test": "node --test test/*.test.mjs",
     "build": "npm run typecheck && npm run build:main && npm run build:preload && npm run build:renderer",
     "dist": "npm run build && electron-builder --publish never",
-    "start": "npm run build:main && npm run build:preload && electron . --no-sandbox",
-    "electron:dev": "npm run build:main && npm run build:preload && electron . --no-sandbox"
+    "start": "npm run build:main && npm run build:preload && node scripts/dev.mjs",
+    "electron:dev": "npm run build:main && npm run build:preload && node scripts/dev.mjs"
   },
   "build": {
     "appId": "net.gravityclient.launcher",
