@@ -4,8 +4,9 @@ name: Release
 # whenever a version tag (v1.0.0, v1.2.3, ...) is pushed, and attaches all
 # artifacts to a GitHub Release for that tag.
 #
-# Binaries are unsigned (no Apple/Windows signing certificates), so Windows
-# SmartScreen and macOS Gatekeeper will warn on first launch.
+# There are no Apple or Windows signing certificates, so Windows SmartScreen and
+# macOS Gatekeeper warn on first launch. The Mac app is signed ad hoc (see
+# package.json), without which a download is reported as damaged.
 
 on:
   push:

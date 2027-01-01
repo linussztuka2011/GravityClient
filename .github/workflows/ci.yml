@@ -96,7 +96,14 @@ jobs:
           name: client-core-jar
           path: client-core/build/libs
       - name: Package the app (not published)
+        env:
+          # electron-builder skips signing on pull requests unless told not to.
+          # The Mac signature is ad hoc, so there is no certificate to expose.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: npx electron-builder --dir --publish never
+      - name: Check the Mac app's signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict release/mac*/GravityClient.app
 
   pack:
     name: Mod pack resolves
